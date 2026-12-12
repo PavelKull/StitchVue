@@ -2,13 +2,13 @@ import type { FolderKind, FolderShortcut } from "../../../entities/folder/types"
 
 export type HomeFolderFavoriteAction = "add" | "remove";
 
-/** Любую папку, кроме диска и служебных «Избранное» и «Удаленное», можно отметить звездой. */
+/** Обычную папку можно отметить звездой. Системные места, диски и служебные папки — нет. */
 export function homeFolderFavoriteAction(
   folder: Pick<FolderShortcut, "path" | "serviceRole" | "kind">,
   _parentDirectory: string,
   favorite: boolean,
 ): HomeFolderFavoriteAction | null {
-  if (!folder.path || folder.kind === "drive") {
+  if (!folder.path || folder.kind === "drive" || folder.kind === "place") {
     return null;
   }
   if (folder.serviceRole === "favorites" || folder.serviceRole === "trash") {
