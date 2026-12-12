@@ -145,7 +145,7 @@ description: "Task list for gallery evolution"
 
 **Independent Test**: Rerun the tests from US2 and US5 and the smoke from `specs/004-gallery-evolution/quickstart.md` section 4. Results match the pre-move build.
 
-- [ ] T030 [US8] Move folder load and open from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/directory/` with the same `requestId` behavior
+- [x] T030 [US8] Move folder load and open from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/directory/` with the same `requestId` behavior. Evidence: `useGalleryFolderLoad` keeps the three `requestId` checks and calls `beginDirectorySession` before browse. `npm run typecheck` passed.
 - [ ] T031 [US8] Move scroll reporting from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/viewport/`
 - [ ] T032 [US8] Move the thumbnail progress subscription from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/pipeline/`
 - [ ] T033 [P] [US8] Move star and add-queue coordination from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
