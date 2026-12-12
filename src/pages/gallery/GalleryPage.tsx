@@ -5754,7 +5754,13 @@ export function GalleryPage() {
                                 className={`${styles.folderIcon} ${styles.serviceFolderIcon}`}
                             />
                         ) : (
-                            <FolderIcon className={styles.folderIcon} />
+                            <FolderIcon
+                                className={
+                                    folder.favoriteShortcut
+                                        ? `${styles.folderIcon} ${styles.folderIconFavorite}`
+                                        : styles.folderIcon
+                                }
+                            />
                         )}
                     </FolderViewTile>
                 ))}

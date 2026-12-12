@@ -22,6 +22,27 @@ test("one favorite path with different slashes appears once", () => {
     assert.equal(tiles[1]?.path, "C:\\");
 });
 
+test("favorites sit between system folders and drives", () => {
+    const tiles = driveLevelFolders({
+        drives: [
+            { ...folder("C:\\Users\\Desktop", "Desktop"), kind: "place" },
+            { ...folder("C:\\Users\\Documents", "Documents"), kind: "place" },
+            { ...folder("D:\\", "D"), kind: "drive" },
+        ],
+        favorites: [
+            folder("C:\\Users\\Documents", "Documents"),
+            folder("E:\\Photos", "Photos"),
+        ],
+    });
+    assert.deepEqual(
+        tiles.map((tile) => tile.name),
+        ["Desktop", "Documents", "Photos", "D"],
+    );
+    assert.equal(tiles[1]?.favoriteShortcut, true);
+    assert.equal(tiles[2]?.favoriteShortcut, true);
+    assert.equal(tiles[0]?.favoriteShortcut, undefined);
+});
+
 test("a missing favorite stays on the drive screen and is unavailable", () => {
     const tiles = driveLevelFolders({
         drives: [{ ...folder("C:\\", "C"), kind: "drive" }],
