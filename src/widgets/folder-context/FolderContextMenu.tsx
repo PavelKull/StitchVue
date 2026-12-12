@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { FolderShortcut } from "../../entities/folder/types";
+import type { HomeFolderFavoriteAction } from "../../features/folder/lib/folderContextMenuAccess";
 
 import { useTranslation } from "react-i18next";
 
@@ -14,12 +15,14 @@ export type FolderContextTarget = {
   canRename: boolean;
   canDeleteEmptyService: boolean;
   canRecycleTrashFolder: boolean;
+  favoriteAction: HomeFolderFavoriteAction | null;
 };
 
 type FolderContextMenuProps = {
   target: FolderContextTarget | null;
   onClose: () => void;
   onOpenInExplorer: (target: FolderContextTarget) => void;
+  onToggleFavorite: (target: FolderContextTarget) => void;
   onRename: (target: FolderContextTarget) => void;
   onDelete: (target: FolderContextTarget) => void;
   onRecycleTrash: (target: FolderContextTarget) => void;
@@ -29,6 +32,7 @@ export function FolderContextMenu({
   target,
   onClose,
   onOpenInExplorer,
+  onToggleFavorite,
   onRename,
   onDelete,
   onRecycleTrash,
@@ -89,6 +93,18 @@ export function FolderContextMenu({
       >
         {t("folder.openInExplorer")}
       </button>
+      {target.favoriteAction ? (
+        <button
+          type="button"
+          className={menuStyles.item}
+          role="menuitem"
+          onClick={() => onToggleFavorite(target)}
+        >
+          {target.favoriteAction === "remove"
+            ? t("sidebar.favoriteRemoveAria")
+            : t("sidebar.favoriteAddAria")}
+        </button>
+      ) : null}
       {target.canRename ? (
         <button type="button" className={menuStyles.item} role="menuitem" onClick={() => onRename(target)}>
           {t("folder.rename")}

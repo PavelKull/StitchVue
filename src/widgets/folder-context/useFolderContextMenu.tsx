@@ -1,8 +1,9 @@
-import { useCallback, useState, type MouseEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 
 import type { FolderShortcut } from "../../entities/folder/types";
 
-import { canLoadFolderMenuOptions, folderShortcutFromPath } from "../../features/folder/lib/folderContextMenuAccess";
+import { canLoadFolderMenuOptions, folderShortcutFromPath, homeFolderFavoriteAction } from "../../features/folder/lib/folderContextMenuAccess";
 import {
   loadFolderMenuOptions,
   openFolderInExplorer,
@@ -33,6 +34,8 @@ type UseFolderContextMenuOptions = {
   onRenamed?: (event: FolderRenamedEvent) => void;
   onRemovedServiceFolder?: (removed: ServiceFolderLocation) => void;
   onError?: (message: string) => void;
+  isFolderFavorite?: (path: string) => boolean;
+  onFolderFavoritesChanged?: (folders: FolderShortcut[]) => void;
 };
 
 function explorerOnlyTarget(
@@ -49,11 +52,22 @@ function explorerOnlyTarget(
     canRename: false,
     canDeleteEmptyService: false,
     canRecycleTrashFolder: false,
+    favoriteAction: null,
   };
 }
 
-export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onError }: UseFolderContextMenuOptions) {
+export function useFolderContextMenu({
+  onRenamed,
+  onRemovedServiceFolder,
+  onError,
+  isFolderFavorite,
+  onFolderFavoritesChanged,
+}: UseFolderContextMenuOptions) {
   const [menu, setMenu] = useState<FolderContextTarget | null>(null);
+  const isFolderFavoriteRef = useRef(isFolderFavorite);
+  isFolderFavoriteRef.current = isFolderFavorite;
+  const onFolderFavoritesChangedRef = useRef(onFolderFavoritesChanged);
+  onFolderFavoritesChangedRef.current = onFolderFavoritesChanged;
 
   const [renameTarget, setRenameTarget] = useState<FolderContextTarget | null>(null);
 
@@ -75,8 +89,16 @@ export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onErro
       }
       const x = event.clientX;
       const y = event.clientY;
+      const favoriteAction = homeFolderFavoriteAction(
+        folder,
+        parentDirectory,
+        isFolderFavoriteRef.current?.(folder.path) === true,
+      );
       if (!canLoadFolderMenuOptions(folder, parentDirectory)) {
-        setMenu(explorerOnlyTarget(folder, parentDirectory, x, y));
+        setMenu({
+          ...explorerOnlyTarget(folder, parentDirectory, x, y),
+          favoriteAction,
+        });
         return;
       }
       void loadFolderMenuOptions(parentDirectory, folder.path)
@@ -89,10 +111,14 @@ export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onErro
             canRename: options.canRename,
             canDeleteEmptyService: options.canDeleteEmptyService,
             canRecycleTrashFolder: options.canRecycleTrashFolder,
+            favoriteAction,
           });
         })
         .catch(() => {
-          setMenu(explorerOnlyTarget(folder, parentDirectory, x, y));
+          setMenu({
+            ...explorerOnlyTarget(folder, parentDirectory, x, y),
+            favoriteAction,
+          });
         });
     },
     [],
@@ -117,6 +143,16 @@ export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onErro
         onOpenInExplorer={(target) => {
           setMenu(null);
           void openFolderInExplorer(target.folder.path).catch(reportError);
+        }}
+        onToggleFavorite={(target) => {
+          setMenu(null);
+          void invoke("toggle_favorite", {
+            path: target.folder.path,
+            name: target.folder.name,
+          })
+            .then(() => invoke<FolderShortcut[]>("favorite_folders"))
+            .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
+            .catch(reportError);
         }}
         onRename={(target) => {
           setMenu(null);

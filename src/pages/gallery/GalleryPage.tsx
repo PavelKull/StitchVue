@@ -2119,6 +2119,11 @@ export function GalleryPage() {
         }
     }, [view.serviceRole, massUnfavoriteExitingFavorites]);
     const folderContext = useFolderContextMenu({
+        isFolderFavorite: (path) =>
+            homeFavoriteShortcuts.some(
+                (folder) => pathKey(folder.path) === pathKey(path),
+            ),
+        onFolderFavoritesChanged: setHomeFavoriteShortcuts,
         onRenamed: (event) => {
             const activity = favoritesActivityAfterRename(
                 event.serviceRole,

@@ -1,5 +1,22 @@
 import type { FolderKind, FolderShortcut } from "../../../entities/folder/types";
 
+export type HomeFolderFavoriteAction = "add" | "remove";
+
+/** На экране дисков папку можно отметить избранной. Вложенные папки этот пункт не получают. */
+export function homeFolderFavoriteAction(
+  folder: Pick<FolderShortcut, "path" | "serviceRole">,
+  parentDirectory: string,
+  favorite: boolean,
+): HomeFolderFavoriteAction | null {
+  if (parentDirectory.trim().length > 0 || !folder.path) {
+    return null;
+  }
+  if (folder.serviceRole === "favorites" || folder.serviceRole === "trash") {
+    return null;
+  }
+  return favorite ? "remove" : "add";
+}
+
 /** Rename/delete IPC допустим только для вложенной папки, не для корня диска. */
 export function canLoadFolderMenuOptions(
   folder: Pick<FolderShortcut, "kind">,
