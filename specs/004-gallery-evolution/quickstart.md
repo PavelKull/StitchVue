@@ -42,7 +42,7 @@ UI expectation, checked with the favorites overlay tests already next to `src/fe
 
 ## 4. Manual smoke after a behavior slice
 
-Seen in the dev app on 2026-12-12: a folder of photos opened and the pictures appeared. Not yet run on a fixture of about twenty photos: hiding the left navigation and restarting, the jump button on a slow folder, starring several photos across a restart, and hiding the navigation while a photo is open.
+Seen in the dev app on 2026-12-12: a folder of photos opened and the pictures appeared. The left-navigation checkbox was turned off, the app was restarted, the block stayed hidden, and the left edge did not bring it back while the edge-peek checkbox stayed on. That checkbox was left off after the check. Not yet run: the jump button on a slow folder, starring several photos across a restart, and hiding the navigation while a photo is open.
 
 Use a fixture folder of about twenty photos, then, separately, a folder of about two thousand only for the diagnosis below.
 
