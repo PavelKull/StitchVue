@@ -142,7 +142,6 @@ import {
     type ServiceFolderLocation,
 } from '../../features/selection/lib/fileOperation';
 import {
-    batchUnfavoriteConfirmLines,
     batchUnfavoritePromptCopy,
     bucketUnfavoriteUiTargets,
     massTrashUnfavoriteCounts as computeMassTrashBatchCounts,
@@ -172,12 +171,9 @@ import {
 import { logUnfavoriteBatchClassifyDebug } from '../../features/selection/lib/unfavoriteClassifyDiag';
 import {
     beginUnfavorite,
-    beginUnfavoriteConfirmPass,
-    canResolveUnfavoriteConfirm,
     canStartUnfavorite,
     endUnfavorite,
     idleUnfavoriteGate,
-    markUnfavoriteConfirmPending,
     type UnfavoriteGate,
 } from '../../features/selection/lib/unfavoriteGate';
 import {
@@ -315,6 +311,7 @@ import { restorePromptText } from '../../features/gallery/lib/directory/restoreP
 import { useGalleryFolderHistory } from '../../features/gallery/model/directory/useGalleryFolderHistory';
 import { useGalleryFolderLoad } from '../../features/gallery/model/directory/useGalleryFolderLoad';
 import { useFavoriteAddQueue } from '../../features/favorites/model/useFavoriteAddQueue';
+import { useMassUnfavoriteDialogs } from '../../features/favorites/model/useMassUnfavoriteDialogs';
 import { DISK_SERVICE_FOLDER_LEAF } from '../../entities/folder/serviceFolder';
 import { formatInvokeError, setAppLocale } from '../../shared/i18n';
 import { FolderViewTile } from '../../widgets/folder-tile/FolderViewTile';
@@ -3409,89 +3406,6 @@ export function GalleryPage() {
         })();
     }
 
-    /** T043: следующий FR-11 файл из очереди mass unfavorite. */
-    function openNextMassFr11Dialog(sessionId: string) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending || pending.sessionId !== sessionId) {
-            return;
-        }
-        const next = pending.fr11Files[0];
-        if (!next) {
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        setUnfavoriteGate(
-            markUnfavoriteConfirmPending({
-                busy: true,
-                sessionId,
-                confirmPending: false,
-                flightToken: sessionId,
-            }),
-        );
-        setFavoriteMissingOrigin({ file: next, flightToken: sessionId });
-    }
-
-    function openMassStandardConfirmDialog(
-        previews: readonly FavoriteBatchPathResult[],
-    ) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending || pending.confirmFiles.length === 0) {
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        const confirmLines: BatchUnfavoriteConfirmLine[] =
-            batchUnfavoriteConfirmLines(pending.confirmFiles, previews);
-        setUnfavoriteGate(
-            markUnfavoriteConfirmPending(unfavoriteGateRef.current),
-        );
-        setUnfavoritePrompt({
-            mode: 'batch',
-            files: pending.confirmFiles,
-            confirmLines,
-            sessionPath: pending.sessionPath,
-            parentDirectory: pending.parentDirectory,
-        });
-    }
-
-    /** После trash/FR-11: standard confirm или единый background pass. */
-    function continueMassUnfavoriteAfterConfirms() {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            releaseUnfavoriteGate();
-            return;
-        }
-        if (pending.fr11Files.length > 0) {
-            openNextMassFr11Dialog(pending.sessionId);
-            return;
-        }
-        if (pending.confirmFiles.length > 0) {
-            void invoke<FavoriteBatchPathResult[]>(
-                'preview_remove_favorite_copies',
-                { paths: pending.confirmFiles.map((file) => file.path) },
-            )
-                .then((previews) => {
-                    if (
-                        unfavoriteBatchRef.current?.sessionId !==
-                        pending.sessionId
-                    ) {
-                        return;
-                    }
-                    openMassStandardConfirmDialog(previews);
-                })
-                .catch(() => {
-                    if (
-                        unfavoriteBatchRef.current?.sessionId !==
-                        pending.sessionId
-                    ) {
-                        return;
-                    }
-                    openMassStandardConfirmDialog([]);
-                });
-            return;
-        }
-        flushMassUnfavoriteBatchWork();
-    }
-
     /** Собирает ready/trash/FR-11/standard в один remove_favorite_copies_batch. */
     function flushMassUnfavoriteBatchWork(
         standardConfirmed: readonly ImageFile[] = [],
@@ -3578,116 +3492,6 @@ export function GalleryPage() {
             priorResults,
         });
     }
-
-    function cancelMassTrashUnfavorite() {
-        const pending = unfavoriteBatchRef.current;
-        setMassTrashUnfavoriteOpen(false);
-        setMassTrashBatchCounts(null);
-        if (!pending) {
-            releaseUnfavoriteGate();
-            return;
-        }
-        for (const file of pending.trashFiles) {
-            rollbackMassUnfavoriteCopyOrigin(file.path);
-        }
-        unfavoriteBatchRef.current = null;
-        releaseUnfavoriteGate();
-    }
-
-    function confirmMassTrashUnfavorite(
-        resolution: 'recycle_copy' | 'restore_origin',
-    ) {
-        const pending = unfavoriteBatchRef.current;
-        setMassTrashUnfavoriteOpen(false);
-        setMassTrashBatchCounts(null);
-        if (!pending) {
-            return;
-        }
-        const gate = unfavoriteGateRef.current;
-        let nextGate = beginUnfavoriteConfirmPass(gate, pending.sessionId);
-        if (
-            !nextGate &&
-            gate.busy &&
-            gate.sessionId === pending.sessionId
-        ) {
-            nextGate = {
-                busy: true,
-                sessionId: pending.sessionId,
-                confirmPending: false,
-                flightToken: pending.sessionId,
-            };
-        }
-        if (!nextGate) {
-            setFileNotice({
-                tone: 'failed',
-                text: 'Не удалось продолжить снятие избранного. Повторите операцию.',
-                details: [],
-            });
-            releaseUnfavoriteGate();
-            return;
-        }
-        setUnfavoriteGate(nextGate);
-        unfavoriteBatchRef.current = {
-            ...pending,
-            trashResolution: resolution,
-        };
-        continueMassUnfavoriteAfterConfirms();
-    }
-
-    async function confirmBatchUnfavorite(files: ImageFile[]) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            return;
-        }
-        const nextGate = beginUnfavoriteConfirmPass(
-            unfavoriteGateRef.current,
-            pending.sessionId,
-        );
-        if (!nextGate) {
-            return;
-        }
-        setUnfavoriteGate(nextGate);
-        for (const file of files) {
-            restoreMassUnfavoriteCopyOriginOverlay(file.path, pending.sessionId);
-        }
-        unfavoriteBatchRef.current = {
-            ...pending,
-            confirmFiles: [],
-        };
-        flushMassUnfavoriteBatchWork(files);
-    }
-
-    function skipBatchUnfavorite(files: ImageFile[]) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            setUnfavoritePrompt(null);
-            releaseUnfavoriteGate();
-            return;
-        }
-        if (
-            !beginUnfavoriteConfirmPass(
-                unfavoriteGateRef.current,
-                pending.sessionId,
-            )
-        ) {
-            return;
-        }
-        const skipped: UnfavoriteBatchItemResult[] = files.map((file) => ({
-            path: file.path,
-            status: 'skipped',
-        }));
-        setUnfavoritePrompt(null);
-        for (const file of files) {
-            rollbackMassUnfavoriteCopyOrigin(file.path);
-        }
-        unfavoriteBatchRef.current = {
-            ...pending,
-            confirmFiles: [],
-            priorResults: [...pending.priorResults, ...skipped],
-        };
-        flushMassUnfavoriteBatchWork();
-    }
-    skipBatchUnfavoriteRef.current = skipBatchUnfavorite;
 
     async function startBackgroundMassUnfavorite(options: {
         sessionId: string;
@@ -4096,209 +3900,6 @@ export function GalleryPage() {
         bumpFavoriteAddQueueRevision();
     }
 
-    async function resolveTrashUnfavorite(
-        file: ImageFile,
-        resolution: 'recycle_copy' | 'restore_origin',
-    ) {
-        setFavoriteTrashUnfavorite(null);
-        const key = pathKey(file.path);
-        const overlayGeneration = startFavoriteStarOverlay(key, false, operationId());
-        lockedUnfavoritePathsRef.current.add(key);
-        markBusy([key], true);
-        try {
-            const removal = await invoke<RemoveFavoriteCopyResult>(
-                'remove_favorite_copy',
-                {
-                    path: file.path,
-                    confirmed: true,
-                    resolution,
-                },
-            );
-            applyUnfavoriteResult(file, removal);
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            lockedUnfavoritePathsRef.current.delete(key);
-            markBusy([key], false);
-        }
-    }
-
-    function cancelMissingOriginUnfavorite() {
-        const pending = favoriteMissingOrigin;
-        setFavoriteMissingOrigin(null);
-        const batch = unfavoriteBatchRef.current;
-        // T043: cancel одного FR-11 в mass = keep_copy для этого файла, очередь продолжается.
-        if (
-            pending &&
-            batch &&
-            batch.sessionId === pending.flightToken &&
-            batch.fr11Files.some(
-                (file) => pathKey(file.path) === pathKey(pending.file.path),
-            )
-        ) {
-            if (
-                !canResolveUnfavoriteConfirm(
-                    unfavoriteGateRef.current,
-                    pending.flightToken,
-                )
-            ) {
-                return;
-            }
-            beginUnfavoriteConfirmPass(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            );
-            unfavoriteBatchRef.current = {
-                ...batch,
-                fr11Files: batch.fr11Files.filter(
-                    (file) => pathKey(file.path) !== pathKey(pending.file.path),
-                ),
-                fr11Resolved: [
-                    ...batch.fr11Resolved,
-                    { file: pending.file, resolution: 'keep_copy' },
-                ],
-            };
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        if (
-            pending &&
-            canResolveUnfavoriteConfirm(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            )
-        ) {
-            setUnfavoriteGate(endUnfavorite());
-        } else if (
-            pending &&
-            unfavoriteGateRef.current.sessionId === pending.flightToken
-        ) {
-            setUnfavoriteGate(endUnfavorite());
-        }
-    }
-
-    /**
-     * FR-11 A/B/C/D → remove_favorite_copy resolution.
-     * B: `choose_folder:<path>` (BE P4b stub may still reject — UI presents picker).
-     * Mass (T043): копит resolution и показывает следующий FR-11 / flush.
-     */
-    async function resolveMissingOriginUnfavorite(
-        resolution:
-            | 'return_to_source'
-            | 'keep_copy'
-            | 'recycle_copy'
-            | `choose_folder:${string}`,
-    ) {
-        const pending = favoriteMissingOrigin;
-        if (!pending) {
-            return;
-        }
-        const pass = beginUnfavoriteConfirmPass(
-            unfavoriteGateRef.current,
-            pending.flightToken,
-        );
-        if (!pass) {
-            return;
-        }
-        setUnfavoriteGate(pass);
-        setFavoriteMissingOrigin(null);
-
-        const batch = unfavoriteBatchRef.current;
-        if (
-            batch &&
-            batch.sessionId === pending.flightToken &&
-            batch.fr11Files.some(
-                (file) => pathKey(file.path) === pathKey(pending.file.path),
-            )
-        ) {
-            unfavoriteBatchRef.current = {
-                ...batch,
-                fr11Files: batch.fr11Files.filter(
-                    (file) => pathKey(file.path) !== pathKey(pending.file.path),
-                ),
-                fr11Resolved: [
-                    ...batch.fr11Resolved,
-                    { file: pending.file, resolution },
-                ],
-            };
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-
-        if (resolution === 'keep_copy') {
-            try {
-                await invoke<RemoveFavoriteCopyResult>('remove_favorite_copy', {
-                    path: pending.file.path,
-                    confirmed: true,
-                    resolution: 'keep_copy',
-                });
-            } catch {
-                // Копия уже на месте после needs_confirm — локальный cancel достаточен.
-            } finally {
-                setUnfavoriteGate(endUnfavorite());
-            }
-            return;
-        }
-
-        const file = pending.file;
-        const key = pathKey(file.path);
-        const overlayGeneration = startFavoriteStarOverlay(
-            key,
-            false,
-            operationId(),
-        );
-        lockedUnfavoritePathsRef.current.add(key);
-        markBusy([key], true);
-        try {
-            const removal = await invoke<RemoveFavoriteCopyResult>(
-                'remove_favorite_copy',
-                {
-                    path: file.path,
-                    confirmed: true,
-                    resolution,
-                },
-            );
-            applyUnfavoriteResult(file, removal);
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            lockedUnfavoritePathsRef.current.delete(key);
-            markBusy([key], false);
-            setUnfavoriteGate(endUnfavorite());
-        }
-    }
-
-    async function resolveMissingOriginChooseFolder() {
-        const pending = favoriteMissingOrigin;
-        if (
-            !pending ||
-            !canResolveUnfavoriteConfirm(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            )
-        ) {
-            return;
-        }
-        const directory = await selectFolder();
-        if (!directory) {
-            // Пикер отменён — диалог остаётся открытым (токен жив).
-            return;
-        }
-        await resolveMissingOriginUnfavorite(`choose_folder:${directory}`);
-    }
-
     function applyUnfavoriteResult(
         file: ImageFile,
         removal: RemoveFavoriteCopyResult,
@@ -4408,22 +4009,6 @@ export function GalleryPage() {
         if (removal.undoId) {
             void invoke('discard_favorite_undo', { id: removal.undoId });
         }
-    }
-
-    function unfavoritePromptCopy(kind: RemoveFavoriteConfirmKind): {
-        text: string;
-        confirmLabel: string;
-    } {
-        if (kind === 'unknown_origin') {
-            return {
-                text: `${t('selection.favoriteUnknownTitle')}\n\n${t('selection.favoriteUnknownBody')}`,
-                confirmLabel: t('selection.favoriteMoveLabel'),
-            };
-        }
-        return {
-            text: `${t('selection.favoriteChangedTitle')}\n\n${t('selection.favoriteChangedBody')}`,
-            confirmLabel: t('selection.favoriteSaveCopyLabel'),
-        };
     }
 
     async function recycleTrashFile(file: ImageFile) {
@@ -4718,6 +4303,42 @@ export function GalleryPage() {
         markBusy,
         applyUnfavoriteResult,
     });
+
+    const {
+        openNextMassFr11Dialog,
+        openMassStandardConfirmDialog,
+        cancelMassTrashUnfavorite,
+        confirmMassTrashUnfavorite,
+        confirmBatchUnfavorite,
+        skipBatchUnfavorite,
+        cancelMissingOriginUnfavorite,
+        resolveMissingOriginUnfavorite,
+        resolveMissingOriginChooseFolder,
+        unfavoritePromptCopy,
+        resolveTrashUnfavorite,
+    } = useMassUnfavoriteDialogs({
+        unfavoriteBatchRef,
+        unfavoriteGateRef,
+        lockedUnfavoritePathsRef,
+        favoriteMissingOrigin,
+        setUnfavoriteGate,
+        setFavoriteMissingOrigin,
+        setUnfavoritePrompt,
+        setMassTrashUnfavoriteOpen,
+        setMassTrashBatchCounts,
+        setFileNotice,
+        setFavoriteTrashUnfavorite,
+        releaseUnfavoriteGate,
+        rollbackMassUnfavoriteCopyOrigin,
+        restoreMassUnfavoriteCopyOriginOverlay,
+        flushMassUnfavoriteBatchWork,
+        applyUnfavoriteResult,
+        markBusy,
+        startFavoriteStarOverlay,
+        rollbackFavoriteStarOverlay,
+        t,
+    });
+    skipBatchUnfavoriteRef.current = skipBatchUnfavorite;
 
     const photos =
         orderedImages.length === 0 ? null : (
