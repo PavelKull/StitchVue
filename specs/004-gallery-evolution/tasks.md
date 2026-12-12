@@ -57,12 +57,12 @@ description: "Task list for gallery evolution"
 **Independent Test**: `npm test -- src/features/gallery/lib/thumbnails/folderThumbnailsPending.test.ts` and `npm test -- src/features/gallery/model/viewport/useGalleryScrollJump.test.ts`, then the slow-folder smoke in `specs/004-gallery-evolution/quickstart.md` section 4.
 
 - [ ] T007 [US2] Seal a task file under `docs/refactoring/tasks/` whose allowed paths are only the scroll and thumbnail-pending files in this phase
-- [ ] T008 [P] [US2] Change `folderThumbnailsPending` in `src/features/gallery/lib/thumbnails/folderThumbnailsPending.ts` so `cacheCapped: true` stays pending while `settledCount < imageCount`. A visible failure and a tier of at least 256 still count as settled. A sharper preview does not
-- [ ] T009 [P] [US2] Update `src/features/gallery/lib/thumbnails/folderThumbnailsPending.test.ts` for that cache-limit case
-- [ ] T010 [US2] Change `shouldClearPendingScrollToEnd` in `src/features/gallery/lib/viewport/galleryScrollJump.ts` so header geometry alone does not release the hold. Release when the person scrolls up, or when the view is at the bottom and folder readiness is true
-- [ ] T011 [US2] Pass folder readiness from `src/pages/gallery/GalleryPage.tsx` through `src/features/gallery/model/viewport/useGalleryScrollJump.ts`, and re-stick after the jump animation if the bottom moved
-- [ ] T012 [US2] Update `src/features/gallery/model/viewport/useGalleryScrollJump.test.ts` for hold-through-row-growth and for an app-driven scroll update that must not release the hold
-- [ ] T013 [US2] Keep the busy mark on `src/widgets/gallery-grid/GalleryScrollJumpButton.tsx` when the arrow flips upward, until `folderThumbsLoading` from `src/features/gallery/useGalleryThumbProgress.ts` is false under the new rule
+- [x] T008 [P] [US2] Change `folderThumbnailsPending` in `src/features/gallery/lib/thumbnails/folderThumbnailsPending.ts` so `cacheCapped: true` stays pending while `settledCount < imageCount`. A visible failure and a tier of at least 256 still count as settled. A sharper preview does not. Evidence: `npm test` 2026-12-12, fail 0, test `pipeline completed stops the spinner, cache cap does not`.
+- [x] T009 [P] [US2] Update `src/features/gallery/lib/thumbnails/folderThumbnailsPending.test.ts` for that cache-limit case. Evidence: same run.
+- [x] T010 [US2] Change `shouldClearPendingScrollToEnd` in `src/features/gallery/lib/viewport/galleryScrollJump.ts` so header geometry alone does not release the hold. Release when the person scrolls up, or when the view is at the bottom and folder readiness is true. Evidence: tests `stays at bottom until previews are ready` and `ignores programmatic scroll up`.
+- [x] T011 [US2] Pass folder readiness from `src/pages/gallery/GalleryPage.tsx` through `src/features/gallery/model/viewport/useGalleryScrollJump.ts`, and re-stick after the jump animation if the bottom moved. `previewsReady` is `!folderThumbsLoading`. Existing `stickAfterJump` still reconciles after the animation.
+- [x] T012 [US2] Update `src/features/gallery/model/viewport/useGalleryScrollJump.test.ts` for hold-through-row-growth and for an app-driven scroll update that must not release the hold. Evidence: same `npm test` run, fail 0.
+- [x] T013 [US2] Keep the busy mark on `src/widgets/gallery-grid/GalleryScrollJumpButton.tsx` when the arrow flips upward, until `folderThumbsLoading` from `src/features/gallery/useGalleryThumbProgress.ts` is false under the new rule. The button already keeps the mark while `loading` is true; T008 keeps that flag true until previews settle.
 
 **Checkpoint**: Downward jump and the busy mark match `specs/004-gallery-evolution/contracts/scroll-readiness.md`. Commit this slice on its own.
 

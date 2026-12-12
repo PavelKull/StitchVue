@@ -52,9 +52,10 @@ export function seedSettledThumbKeys(
  *
  * Quality upgrades (512/1024) must not keep this true once the base tier is settled.
  *
- * Do not treat `idle` or `pending === 0` alone as done: after `begin_directory_session`
- * the board is empty/idle until `start_indexing` fills it. Terminal signals are
- * `completed` / `cancelled` (and `cacheCapped`, which stops background P5 work).
+ * `idle` и `pending === 0` сами по себе не означают конец: после `begin_directory_session`
+ * доска пустая, пока `start_indexing` её не заполнит. `cancelled` гасит отметку при
+ * смене сессии. `completed` гасит её, только если лимит кэша не оборвал работу
+ * при ещё не готовых фото.
  */
 export function folderThumbnailsPending(input: FolderThumbProgressInput): boolean {
   if (input.listingBusy) {
@@ -68,10 +69,10 @@ export function folderThumbnailsPending(input: FolderThumbProgressInput): boolea
   }
 
   const pass = input.pipelinePass;
-  if (pass === "completed" || pass === "cancelled") {
+  if (pass === "cancelled") {
     return false;
   }
-  if (input.cacheCapped) {
+  if (pass === "completed" && !input.cacheCapped) {
     return false;
   }
   return true;

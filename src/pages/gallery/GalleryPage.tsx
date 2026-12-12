@@ -1732,6 +1732,7 @@ export function GalleryPage() {
         bottomOverlayReserve,
         listingComplete: status === 'ready' && !folderListingBusy,
         geometryComplete,
+        previewsReady: !folderThumbsLoading,
     });
     const { reportScrollActivity, resetScrollActivityForFolderChange } =
         useGalleryScrollActivity({

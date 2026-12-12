@@ -71,6 +71,7 @@ test('shouldClearPendingScrollToEnd when listing complete at bottom', () => {
             clientHeight: 400,
             listingComplete: true,
             geometryComplete: true,
+            previewsReady: true,
             animating: false,
         }),
         true,
@@ -207,9 +208,45 @@ test('shouldClearPendingScrollToEnd when listing and geometry complete at bottom
             clientHeight: 400,
             listingComplete: true,
             geometryComplete: true,
+            previewsReady: true,
             animating: false,
         }),
         true,
+    );
+});
+
+test('shouldClearPendingScrollToEnd stays at bottom until previews are ready', () => {
+    assert.equal(
+        shouldClearPendingScrollToEnd({
+            pending: true,
+            scrollTop: 599,
+            previousScrollTop: 599,
+            scrollHeight: 1000,
+            clientHeight: 400,
+            listingComplete: true,
+            geometryComplete: true,
+            previewsReady: false,
+            animating: false,
+        }),
+        false,
+    );
+});
+
+test('shouldClearPendingScrollToEnd ignores programmatic scroll up', () => {
+    assert.equal(
+        shouldClearPendingScrollToEnd({
+            pending: true,
+            scrollTop: 400,
+            previousScrollTop: 500,
+            scrollHeight: 1000,
+            clientHeight: 400,
+            listingComplete: false,
+            geometryComplete: false,
+            previewsReady: false,
+            userInitiated: false,
+            animating: false,
+        }),
+        false,
     );
 });
 
@@ -255,6 +292,7 @@ test('shouldClearPendingScrollToEnd on empty non-scrollable listing', () => {
             clientHeight: 400,
             listingComplete: true,
             geometryComplete: true,
+            previewsReady: true,
             animating: false,
         }),
         true,

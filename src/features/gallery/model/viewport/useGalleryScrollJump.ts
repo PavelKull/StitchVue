@@ -28,6 +28,8 @@ export type UseGalleryScrollJumpParams = {
     bottomOverlayReserve: number;
     listingComplete: boolean;
     geometryComplete: boolean;
+    /** Первые превью или видимые ошибки по всем фото. Геометрия заголовков этого не заменяет. */
+    previewsReady: boolean;
 };
 
 function publishViewportScrollTop(
@@ -57,6 +59,7 @@ export function useGalleryScrollJump({
     bottomOverlayReserve,
     listingComplete,
     geometryComplete,
+    previewsReady,
 }: UseGalleryScrollJumpParams) {
     const [scrollJump, setScrollJump] = useState<ScrollJumpState>(
         emptyScrollJumpState,
@@ -69,6 +72,8 @@ export function useGalleryScrollJump({
     listingCompleteRef.current = listingComplete;
     const geometryCompleteRef = useRef(geometryComplete);
     geometryCompleteRef.current = geometryComplete;
+    const previewsReadyRef = useRef(previewsReady);
+    previewsReadyRef.current = previewsReady;
 
     const endScrollJumpAnimation = useCallback(() => {
         scrollJumpAnimatingRef.current = false;
@@ -143,6 +148,8 @@ export function useGalleryScrollJump({
                     clientHeight: node.clientHeight,
                     listingComplete: listingCompleteRef.current,
                     geometryComplete: geometryCompleteRef.current,
+                    previewsReady: previewsReadyRef.current,
+                    userInitiated: false,
                     animating: scrollJumpAnimatingRef.current,
                 })
             ) {
@@ -277,6 +284,8 @@ export function useGalleryScrollJump({
                     clientHeight: node.clientHeight,
                     listingComplete: listingCompleteRef.current,
                     geometryComplete: geometryCompleteRef.current,
+                    previewsReady: previewsReadyRef.current,
+                    userInitiated: true,
                     animating: scrollJumpAnimatingRef.current,
                 })
             ) {
@@ -333,6 +342,7 @@ export function useGalleryScrollJump({
         bottomOverlayReserve,
         listingComplete,
         geometryComplete,
+        previewsReady,
         cancelScrollJumpAnimation,
         syncScrollJump,
         viewportRef,
