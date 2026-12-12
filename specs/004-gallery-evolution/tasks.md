@@ -75,10 +75,10 @@ description: "Task list for gallery evolution"
 **Independent Test**: Toggle, restart, and confirm the choice persists. With the block hidden, open a folder from the drive-level screen or with the existing up and open-folder actions.
 
 - [ ] T014 [US3] Seal a task file under `docs/refactoring/tasks/` for the navigation preference and shell only
-- [ ] T015 [P] [US3] Add `showLeftNavigation` to `AppPreferences` in `src/features/settings/lib/settingsPreferences.ts`. Absent value means `true`. Reset-to-defaults keeps it `true`
-- [ ] T016 [P] [US3] Add the checkbox on the interface tab in `src/widgets/settings-dialog/SettingsDialog.tsx` and the shipped strings in `src/shared/i18n/locales/en.json` and `src/shared/i18n/locales/ru.json`
-- [ ] T017 [US3] Hide `src/widgets/folder-sidebar/FolderSidebar.tsx` from `src/pages/gallery/GalleryPage.tsx` when the preference is false, without enabling edge reveal and without clearing selection or closing `src/widgets/image-viewer/ImageViewer.tsx`
-- [ ] T018 [US3] Extend `src/features/settings/lib/settingsPreferences.test.ts` for the missing key, the saved hidden value, and reset
+- [x] T015 [P] [US3] Add `showLeftNavigation` to `AppPreferences` in `src/features/settings/lib/settingsPreferences.ts`. Absent value means `true`. Reset-to-defaults keeps it `true`. Evidence: settings preference tests, fail 0.
+- [x] T016 [P] [US3] Add the checkbox on the interface tab in `src/widgets/settings-dialog/SettingsDialog.tsx` and the shipped strings in `src/shared/i18n/locales/en.json`, `ru.json`, `de.json`, and `zh-Hans.json`.
+- [x] T017 [US3] Hide `src/widgets/folder-sidebar/FolderSidebar.tsx` from `src/pages/gallery/GalleryPage.tsx` when the preference is false, without enabling edge reveal and without clearing selection or closing `src/widgets/image-viewer/ImageViewer.tsx`.
+- [x] T018 [US3] Extend `src/features/settings/lib/settingsPreferences.test.ts` for the missing key, the saved hidden value, and reset. Evidence: `keeps the left navigation visible when the saved file has no key`, `persists a hidden left navigation`.
 
 **Checkpoint**: The block can be fully hidden and the gallery shell still works. Commit this slice on its own.
 

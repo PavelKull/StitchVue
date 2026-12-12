@@ -234,6 +234,7 @@
       "heading": "Interface",
       "language": "Language",
       "languageHint": "Choose the interface language.",
+      "showLeftNavigation": "Show the left navigation panel",
       "panelsPeekOnEdge": "Show panels when the pointer is near the window edge",
       "panelsPeekHint": "Unpinned panels appear when the pointer is near the window edge.",
       "rememberPanelsPinned": "Remember pinned panels",

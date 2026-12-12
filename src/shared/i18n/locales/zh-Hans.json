@@ -234,6 +234,7 @@
       "heading": "界面",
       "language": "语言",
       "languageHint": "选择界面语言。",
+      "showLeftNavigation": "显示左侧导航面板",
       "panelsPeekOnEdge": "鼠标指针靠近窗口边缘时显示工具栏",
       "panelsPeekHint": "未固定的工具栏会在鼠标指针靠近窗口边缘时显示。",
       "rememberPanelsPinned": "记住工具栏固定状态",

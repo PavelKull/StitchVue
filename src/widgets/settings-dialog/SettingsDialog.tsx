@@ -470,6 +470,14 @@ function InterfacePanel({
       <label className={styles.check}>
         <input
           type="checkbox"
+          checked={preferences.showLeftNavigation}
+          onChange={(event) => onChange({ showLeftNavigation: event.target.checked })}
+        />
+        {t("settings.interface.showLeftNavigation")}
+      </label>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
           checked={preferences.panelsPeekOnEdge}
           onChange={(event) => onChange({ panelsPeekOnEdge: event.target.checked })}
         />

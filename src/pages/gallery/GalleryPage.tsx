@@ -5823,7 +5823,11 @@ export function GalleryPage() {
                 ['--pg-sidebar-width' as string]: `${sidebarWidth}px`,
                 ['--pg-notice-bottom' as string]: `${bottomOverlayReserve}px`,
             }}
-            data-sidebar-pinned={sidebarPinned ? 'true' : 'false'}
+            data-sidebar-pinned={
+                preferences.showLeftNavigation && sidebarPinned
+                    ? 'true'
+                    : 'false'
+            }
             data-sidebar-inset-anim={
                 sidebarLayoutWidthFreeze !== null || sidebarLayoutMorph
                     ? 'true'
@@ -5859,6 +5863,7 @@ export function GalleryPage() {
             }}
             onMouseMove={(event) => {
                 if (
+                    preferences.showLeftNavigation &&
                     !overlayBlocksToolbarPeek &&
                     preferences.panelsPeekOnEdge &&
                     !sidebarPinned
@@ -5951,6 +5956,7 @@ export function GalleryPage() {
                 {photos ?? folderTiles}
             </div>
 
+            {preferences.showLeftNavigation ? (
             <FolderSidebar
                 drives={drivesState.drives}
                 drivesStatus={drivesState.status}
@@ -5978,6 +5984,7 @@ export function GalleryPage() {
                 onFolderContextMenu={folderContext.openFolderContextMenu}
                 hiddenFolderPathKeys={optimisticHiddenFolderKeys}
             />
+            ) : null}
 
             <div
                 className={styles.topBarDock}

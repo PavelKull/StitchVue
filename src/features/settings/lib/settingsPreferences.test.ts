@@ -58,6 +58,7 @@ describe("settingsPreferences", () => {
     assert.equal(prefs.confirmMove, "mass");
     assert.equal(prefs.defaultLayoutMode, "mosaic");
     assert.equal(prefs.panelsPeekOnEdge, true);
+    assert.equal(prefs.showLeftNavigation, true);
     assert.equal(prefs.showPhotoDates, false);
     assert.equal(prefs.rememberLastFolder, false);
     assert.ok(["ru", "en", "de", "zh-Hans"].includes(prefs.locale));
@@ -208,12 +209,25 @@ describe("settingsPreferences", () => {
     assert.deepEqual(prefs.confirmMove, DEFAULT_PREFERENCES.confirmMove);
   });
 
+  it("keeps the left navigation visible when the saved file has no key", () => {
+    localStorage.setItem(V2, JSON.stringify({ confirmMove: "never" }));
+    const prefs = loadPreferences();
+    assert.equal(prefs.showLeftNavigation, true);
+    assert.equal(prefs.confirmMove, "never");
+  });
+
+  it("persists a hidden left navigation", () => {
+    savePreferences({ showLeftNavigation: false });
+    assert.equal(loadPreferences().showLeftNavigation, false);
+  });
+
   it("reset restores defaults", () => {
-    savePreferences({ confirmMove: "never", panelsPeekOnEdge: false, showPhotoDates: true, locale: "en" });
+    savePreferences({ confirmMove: "never", panelsPeekOnEdge: false, showLeftNavigation: false, showPhotoDates: true, locale: "en" });
     resetPreferencesToDefaults();
     const prefs = loadPreferences();
     assert.equal(prefs.confirmMove, "mass");
     assert.equal(prefs.panelsPeekOnEdge, true);
+    assert.equal(prefs.showLeftNavigation, true);
     assert.equal(prefs.showPhotoDates, false);
     assert.equal(prefs.locale, "en");
   });
