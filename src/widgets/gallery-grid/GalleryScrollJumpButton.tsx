@@ -34,7 +34,7 @@ export function GalleryScrollJumpButton({
         }
     }, [loading]);
 
-    const visible = loading || canScroll || hold;
+    const visible = canScroll;
     const loaderActive = loading || hold;
     const label = pointUp
         ? t('gallery.scrollToTopAria')

@@ -13,7 +13,7 @@ test('empty scroll jump state', () => {
     });
 });
 
-test('canScroll when content exceeds viewport', () => {
+test('canScroll only when the hidden tail is more than a sliver', () => {
     assert.deepEqual(
         computeScrollJumpState({
             scrollHeight: 1000,
@@ -32,7 +32,15 @@ test('canScroll when content exceeds viewport', () => {
     );
     assert.deepEqual(
         computeScrollJumpState({
-            scrollHeight: 501,
+            scrollHeight: 650,
+            clientHeight: 500,
+            scrollTop: 0,
+        }),
+        { canScroll: false, pointUp: false },
+    );
+    assert.deepEqual(
+        computeScrollJumpState({
+            scrollHeight: 701,
             clientHeight: 500,
             scrollTop: 0,
         }),
@@ -40,20 +48,28 @@ test('canScroll when content exceeds viewport', () => {
     );
 });
 
-test('pointUp when scrollTop > clientHeight', () => {
+test('pointUp after leaving the top, including a short folder bottom', () => {
     assert.deepEqual(
         computeScrollJumpState({
-            scrollHeight: 2000,
+            scrollHeight: 800,
             clientHeight: 500,
-            scrollTop: 501,
+            scrollTop: 300,
         }),
         { canScroll: true, pointUp: true },
     );
     assert.deepEqual(
         computeScrollJumpState({
+            scrollHeight: 800,
+            clientHeight: 500,
+            scrollTop: 0,
+        }),
+        { canScroll: true, pointUp: false },
+    );
+    assert.deepEqual(
+        computeScrollJumpState({
             scrollHeight: 2000,
             clientHeight: 500,
-            scrollTop: 500,
+            scrollTop: 24,
         }),
         { canScroll: true, pointUp: false },
     );

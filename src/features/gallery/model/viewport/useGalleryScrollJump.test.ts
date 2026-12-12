@@ -28,7 +28,7 @@ test('commitScrollJump equality matches hook helper', () => {
     const c = computeScrollJumpState({
         scrollHeight: 800,
         clientHeight: 400,
-        scrollTop: 500,
+        scrollTop: 0,
     });
     assert.equal(scrollJumpStatesEqual(a, c), false);
 });

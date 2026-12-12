@@ -26,14 +26,21 @@ export function observeGalleryViewportScrollMetrics(
     }
 }
 
+/** Кнопка скрыта, пока спрятанный хвост не больше этой доли высоты окна. */
+export const SCROLL_JUMP_MIN_OVERFLOW_RATIO = 0.4;
+
+/** У верхнего края стрелка смотрит вниз. Ниже — вверх, даже если хвост короче окна. */
+export const SCROLL_JUMP_TOP_ZONE_PX = 24;
+
 export function computeScrollJumpState(metrics: {
     scrollHeight: number;
     clientHeight: number;
     scrollTop: number;
 }): ScrollJumpState {
     const max = Math.max(0, metrics.scrollHeight - metrics.clientHeight);
-    const canScroll = max > 0;
-    const pointUp = canScroll && metrics.scrollTop > metrics.clientHeight;
+    const minOverflow = metrics.clientHeight * SCROLL_JUMP_MIN_OVERFLOW_RATIO;
+    const canScroll = max > minOverflow;
+    const pointUp = canScroll && metrics.scrollTop > SCROLL_JUMP_TOP_ZONE_PX;
     return { canScroll, pointUp };
 }
 
