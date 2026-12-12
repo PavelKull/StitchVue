@@ -150,7 +150,7 @@ description: "Task list for gallery evolution"
 - [x] T032 [US8] Move the thumbnail progress subscription from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/pipeline/`. Evidence: `useGalleryThumbProgress` now lives beside `galleryPipelineEvents`, which already listens for thumbnail events. Thumb progress tests passed.
 - [x] T033 [P] [US8] Move star and add-queue coordination from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`. Evidence: `useFavoriteAddQueue`. A second star still queues. `npm run typecheck` passed.
 - [x] T034 [P] [US8] Move mass-unfavorite dialogs from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`. Evidence: `useMassUnfavoriteDialogs`. Confirm and cancel paths are the same functions. `npm run typecheck` passed.
-- [ ] T035 [P] [US8] Move file actions from `src/pages/gallery/GalleryPage.tsx` into `src/features/selection/model/`
+- [x] T035 [P] [US8] Move file actions from `src/pages/gallery/GalleryPage.tsx` into `src/features/selection/model/`. Evidence: `useGalleryFileActions`. A favorites click during a running copy still calls `tryQueueFavoriteAdds` and returns. `npm run typecheck` passed.
 - [x] T036 [P] [US8] Extract grid scroll and header effects from `src/widgets/gallery-grid/StitchVueGrid.tsx` into a neighboring hook. Evidence: `useStitchVueGridScroll` holds the header-height and scroll-compensation effects. Folder-change scroll reset and scroll restore stay in the component so their order among other effects does not change. `npm run typecheck` passed.
 - [x] T037 [P] [US8] Split mosaic and column publication in `src/widgets/gallery-grid/layout.ts` into sibling modules. Evidence: layout tests 67 passed. `decodeWindow` stays re-exported from `layout.ts`.
 
@@ -163,7 +163,7 @@ description: "Task list for gallery evolution"
 **Purpose**: Cross-check the stories against the quickstart.
 
 - [ ] T038 Run the manual smoke in `specs/004-gallery-evolution/quickstart.md` section 4 on fixture photos and record what is still open
-- [ ] T039 Confirm `specs/004-gallery-evolution/contracts/release-compat.md` still matches the release workflow after the behavior commits
+- [x] T039 Confirm `specs/004-gallery-evolution/contracts/release-compat.md` still matches the release workflow after the behavior commits. Evidence: `.github/workflows/release.yml` and `specs/002-stitchvue-release-auto-update/contracts/release-artifacts.md` have no diff from `42ae38a`. The contract still names the same setup executable, signature, and `latest.json` path.
 
 ---
 
