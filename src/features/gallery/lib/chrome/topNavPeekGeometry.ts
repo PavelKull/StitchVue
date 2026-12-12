@@ -59,9 +59,36 @@ export function topNavPeekShouldShow(
     if (pointerOverTopNavDock(clientX, clientY)) {
         return true;
     }
+    const folderHeader = document.querySelector<HTMLElement>(
+        "[data-gallery-folder-header]",
+    );
+    let aboveFolderRow = false;
+    if (folderHeader) {
+        const headerRect = folderHeader.getBoundingClientRect();
+        const headerAtTop =
+            headerRect.bottom > shellRect.top &&
+            headerRect.top < shellRect.top + Math.max(headerRect.height, 1);
+        if (headerAtTop) {
+            const overFolders =
+                clientY >= headerRect.top &&
+                clientY <= headerRect.bottom &&
+                clientX >= headerRect.left &&
+                clientX <= headerRect.right;
+            if (overFolders) {
+                return false;
+            }
+            const aboveFolders =
+                clientY < headerRect.top &&
+                clientY >= shellRect.top - windowFrameTopPx();
+            if (!aboveFolders) {
+                return false;
+            }
+            aboveFolderRow = true;
+        }
+    }
     const bandTop = shellRect.top - windowFrameTopPx();
     const bandBottom = shellRect.top + topNavPeekActivateDepthPx();
-    if (clientY < bandTop || clientY > bandBottom) {
+    if (!aboveFolderRow && (clientY < bandTop || clientY > bandBottom)) {
         return false;
     }
     if (document.documentElement.dataset.scrollbarDrag === 'true') {

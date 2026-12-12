@@ -51,7 +51,7 @@ import {
 } from "./photoDeleteFlip";
 import { isModalMotionEnabled } from "../../shared/ui/modalMotion";
 import { dispatchViewportScrollMetrics } from "../../features/gallery/lib/viewport/galleryScrollJump";
-import { resolveBottomScrollPad } from "../../features/gallery/lib/viewport/bottomScrollPad";
+import { layoutHeightAboveDock, resolveBottomScrollPad } from "../../features/gallery/lib/viewport/bottomScrollPad";
 import styles from "./StitchVueGrid.module.scss";
 
 export const ZOOM_STEPS = [8, 6, 4, 3, 2, 1.5, 1];
@@ -616,6 +616,55 @@ export function StitchVueGrid({
     layoutRef.current = paintedLayout;
     setBuiltKey(geometryKey);
     setLayout(paintedLayout);
+  }
+
+  const shortViewport = layoutHeightAboveDock(
+    layoutHeight,
+    paintedLayout.height,
+    bottomOverlayReserve,
+  );
+  if (shortViewport != null && sized) {
+    const aspects = files.map((file) =>
+      geometryPublished
+        ? trustedAspect(file, meta, failed)
+        : aspectOf(file, meta),
+    );
+    const refit =
+      geometryPublished &&
+      (layoutMode === "mosaic" || layoutMode === "columns")
+        ? layoutMode === "columns"
+          ? layoutColumnsPublished(
+              aspects,
+              layoutWidth,
+              shortViewport,
+              rowsPerScreen,
+              null,
+              listingComplete,
+              fit,
+            )
+          : layoutMosaicPublished(
+              aspects,
+              layoutWidth,
+              shortViewport,
+              rowsPerScreen,
+              fit,
+              null,
+              listingComplete,
+            )
+        : layoutSegmented(
+            files.map((file) => aspectOf(file, meta)),
+            layoutWidth,
+            shortViewport,
+            rowsPerScreen,
+            fit,
+            layoutMode,
+          );
+    paintedLayout = refit;
+    layoutRef.current = refit;
+    if (refit !== layout) {
+      setBuiltKey(geometryKey);
+      setLayout(refit);
+    }
   }
 
   useLayoutEffect(() => {

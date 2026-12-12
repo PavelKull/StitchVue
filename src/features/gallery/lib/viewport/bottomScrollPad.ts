@@ -25,9 +25,28 @@ export function resolveBottomScrollPad(
   if (needed <= 0 || viewportHeight <= 0) {
     return 0;
   }
-  const overflow = contentHeight - viewportHeight;
-  if (overflow >= 0) {
-    return needed;
+  const clearLine = viewportHeight - needed;
+  if (contentHeight <= clearLine) {
+    return 0;
   }
-  return Math.max(0, needed - -overflow);
+  return needed;
+}
+
+/** Высота раскладки, если короткая сетка заходит в зону нижней панели. */
+export function layoutHeightAboveDock(
+  viewportHeight: number,
+  contentHeight: number,
+  reserve: number,
+): number | null {
+  if (reserve <= 0 || viewportHeight <= 0 || contentHeight <= 0) {
+    return null;
+  }
+  if (contentHeight > viewportHeight) {
+    return null;
+  }
+  const clearLine = viewportHeight - reserve;
+  if (contentHeight <= clearLine) {
+    return null;
+  }
+  return Math.max(1, clearLine);
 }

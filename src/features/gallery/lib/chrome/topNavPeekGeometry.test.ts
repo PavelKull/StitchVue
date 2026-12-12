@@ -156,6 +156,23 @@ test('topNavPeekShouldShow band and lane guard', () => {
     restoreDocument();
 });
 
+test('topNavPeekShouldShow waits until the pointer is above folder tiles', () => {
+    const header = new FakeElement({
+        attrs: { 'data-gallery-folder-header': 'true' },
+        rect: { left: 0, top: 100, right: 700, bottom: 220 },
+    });
+    installDocument({
+        documentElement: { dataset: {} },
+        querySelector: (sel) =>
+            sel === '[data-gallery-folder-header]' ? header : null,
+    });
+    const top = 100;
+    assert.equal(topNavPeekShouldShow(200, 150, shellRect(top), null), false);
+    assert.equal(topNavPeekShouldShow(200, 90, shellRect(top), null), true);
+    assert.equal(topNavPeekShouldShow(200, 400, shellRect(top), null), false);
+    restoreDocument();
+});
+
 test('topNavPeekShouldShow scrollbar drag and shown scrollbar block band', () => {
     const scrollbar = new FakeElement({
         attrs: { 'data-gallery-scrollbar': '' },
