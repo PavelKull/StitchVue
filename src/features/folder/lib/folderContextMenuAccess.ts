@@ -4,11 +4,11 @@ export type HomeFolderFavoriteAction = "add" | "remove";
 
 /** На экране дисков папку можно отметить избранной. Вложенные папки этот пункт не получают. */
 export function homeFolderFavoriteAction(
-  folder: Pick<FolderShortcut, "path" | "serviceRole">,
+  folder: Pick<FolderShortcut, "path" | "serviceRole" | "kind">,
   parentDirectory: string,
   favorite: boolean,
 ): HomeFolderFavoriteAction | null {
-  if (parentDirectory.trim().length > 0 || !folder.path) {
+  if (parentDirectory.trim().length > 0 || !folder.path || folder.kind === "drive") {
     return null;
   }
   if (folder.serviceRole === "favorites" || folder.serviceRole === "trash") {

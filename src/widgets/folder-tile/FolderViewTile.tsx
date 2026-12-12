@@ -3,6 +3,7 @@ import { folderDisplayName } from "../../entities/folder/folderDisplayName";
 import { serviceFolderHint } from "../../entities/folder/serviceFolder";
 import type { FolderShortcut } from "../../entities/folder/types";
 import { useTranslation } from "react-i18next";
+import { StitchVueIcon } from "../../shared/icons/StitchVueIcon";
 import { Tooltip } from "../../shared/ui/Tooltip";
 import styles from "./FolderViewTile.module.scss";
 
@@ -13,6 +14,8 @@ type FolderViewTileProps = {
   exiting?: boolean;
   pendingCreate?: boolean;
   unavailable?: boolean;
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
   onOpen: (path: string) => void;
   onContextMenu?: (event: MouseEvent, folder: FolderShortcut) => void;
   onPointerEnter?: () => void;
@@ -31,6 +34,8 @@ export function FolderViewTile({
   exiting = false,
   pendingCreate = false,
   unavailable = false,
+  favorite = false,
+  onToggleFavorite,
   onOpen,
   onContextMenu,
   onPointerEnter,
@@ -65,10 +70,16 @@ export function FolderViewTile({
     };
   }, [displayName, i18n.language]);
 
+  const openFolder = () => {
+    if (pendingCreate || unavailable) {
+      return;
+    }
+    onOpen(folder.path);
+  };
+
   return (
     <Tooltip text={hint ?? displayName} enabled={tipEnabled} className={tipClassName}>
-      <button
-        type="button"
+      <div
         className={serviceTile ? `${styles.tile} ${styles.tileService}` : styles.tile}
         data-service={folder.serviceRole ?? undefined}
         data-folder-path={folder.path}
@@ -76,22 +87,40 @@ export function FolderViewTile({
         data-exit={exiting ? "true" : undefined}
         data-pending-create={pendingCreate ? "true" : undefined}
         data-unavailable={unavailable ? "true" : undefined}
+        data-favorite={favorite ? "true" : undefined}
+        role="button"
+        tabIndex={pendingCreate || unavailable ? -1 : 0}
         aria-disabled={unavailable || undefined}
-        onClick={() => {
-          if (pendingCreate || unavailable) {
-            return;
+        onClick={openFolder}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openFolder();
           }
-          onOpen(folder.path);
         }}
         onContextMenu={(event) => onContextMenu?.(event, folder)}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       >
+        {onToggleFavorite ? (
+          <button
+            type="button"
+            className={favorite ? styles.starOn : styles.star}
+            aria-label={favorite ? t("sidebar.favoriteRemoveAria") : t("sidebar.favoriteAddAria")}
+            aria-pressed={favorite}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleFavorite();
+            }}
+          >
+            <StitchVueIcon name="favorite" className={favorite ? styles.starGlyphOn : styles.starGlyph} />
+          </button>
+        ) : null}
         {children}
         <span ref={labelRef} className={styles.tileLabel}>
           {displayName}
         </span>
-      </button>
+      </div>
     </Tooltip>
   );
 }

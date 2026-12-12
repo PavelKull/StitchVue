@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, type MouseEvent } from "react";
 
 import type { FolderShortcut } from "../../entities/folder/types";
 
-import { canLoadFolderMenuOptions, folderShortcutFromPath, homeFolderFavoriteAction } from "../../features/folder/lib/folderContextMenuAccess";
+import { canLoadFolderMenuOptions, folderShortcutFromPath } from "../../features/folder/lib/folderContextMenuAccess";
 import {
   loadFolderMenuOptions,
   openFolderInExplorer,
@@ -34,7 +34,6 @@ type UseFolderContextMenuOptions = {
   onRenamed?: (event: FolderRenamedEvent) => void;
   onRemovedServiceFolder?: (removed: ServiceFolderLocation) => void;
   onError?: (message: string) => void;
-  isFolderFavorite?: (path: string) => boolean;
   onFolderFavoritesChanged?: (folders: FolderShortcut[]) => void;
 };
 
@@ -52,7 +51,6 @@ function explorerOnlyTarget(
     canRename: false,
     canDeleteEmptyService: false,
     canRecycleTrashFolder: false,
-    favoriteAction: null,
   };
 }
 
@@ -60,12 +58,9 @@ export function useFolderContextMenu({
   onRenamed,
   onRemovedServiceFolder,
   onError,
-  isFolderFavorite,
   onFolderFavoritesChanged,
 }: UseFolderContextMenuOptions) {
   const [menu, setMenu] = useState<FolderContextTarget | null>(null);
-  const isFolderFavoriteRef = useRef(isFolderFavorite);
-  isFolderFavoriteRef.current = isFolderFavorite;
   const onFolderFavoritesChangedRef = useRef(onFolderFavoritesChanged);
   onFolderFavoritesChangedRef.current = onFolderFavoritesChanged;
 
@@ -80,6 +75,13 @@ export function useFolderContextMenu({
     [onError],
   );
 
+  const toggleFolderFavorite = useCallback((folder: FolderShortcut) => {
+    void invoke("toggle_favorite", { path: folder.path, name: folder.name })
+      .then(() => invoke<FolderShortcut[]>("favorite_folders"))
+      .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
+      .catch(reportError);
+  }, [reportError]);
+
   const openFolderContextMenu = useCallback(
     (event: MouseEvent, folder: FolderShortcut, parentDirectory: string) => {
       event.preventDefault();
@@ -89,16 +91,8 @@ export function useFolderContextMenu({
       }
       const x = event.clientX;
       const y = event.clientY;
-      const favoriteAction = homeFolderFavoriteAction(
-        folder,
-        parentDirectory,
-        isFolderFavoriteRef.current?.(folder.path) === true,
-      );
       if (!canLoadFolderMenuOptions(folder, parentDirectory)) {
-        setMenu({
-          ...explorerOnlyTarget(folder, parentDirectory, x, y),
-          favoriteAction,
-        });
+        setMenu(explorerOnlyTarget(folder, parentDirectory, x, y));
         return;
       }
       void loadFolderMenuOptions(parentDirectory, folder.path)
@@ -111,14 +105,10 @@ export function useFolderContextMenu({
             canRename: options.canRename,
             canDeleteEmptyService: options.canDeleteEmptyService,
             canRecycleTrashFolder: options.canRecycleTrashFolder,
-            favoriteAction,
           });
         })
         .catch(() => {
-          setMenu({
-            ...explorerOnlyTarget(folder, parentDirectory, x, y),
-            favoriteAction,
-          });
+          setMenu(explorerOnlyTarget(folder, parentDirectory, x, y));
         });
     },
     [],
@@ -143,16 +133,6 @@ export function useFolderContextMenu({
         onOpenInExplorer={(target) => {
           setMenu(null);
           void openFolderInExplorer(target.folder.path).catch(reportError);
-        }}
-        onToggleFavorite={(target) => {
-          setMenu(null);
-          void invoke("toggle_favorite", {
-            path: target.folder.path,
-            name: target.folder.name,
-          })
-            .then(() => invoke<FolderShortcut[]>("favorite_folders"))
-            .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
-            .catch(reportError);
         }}
         onRename={(target) => {
           setMenu(null);
@@ -212,6 +192,7 @@ export function useFolderContextMenu({
   return {
     openFolderContextMenu,
     openFolderPathContextMenu,
+    toggleFolderFavorite,
     contextUi,
     folderDialogsOpen,
     folderContextMenuOpen,

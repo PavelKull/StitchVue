@@ -1,4 +1,5 @@
 .tile {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -50,6 +51,49 @@
     &[data-pending-create='true'] {
         opacity: 0.82;
     }
+}
+
+.star,
+.starOn {
+    position: absolute;
+    top: calc(4px * var(--pg-ui-scale));
+    right: calc(4px * var(--pg-ui-scale));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(22px * var(--pg-ui-scale));
+    height: calc(22px * var(--pg-ui-scale));
+    padding: 0;
+    border: 0;
+    border-radius: var(--pg-radius-control);
+    background: transparent;
+    color: var(--pg-text-secondary);
+    cursor: pointer;
+}
+
+.star {
+    opacity: 0;
+}
+
+.tile:hover .star,
+.tile:focus-within .star {
+    opacity: 1;
+}
+
+.starOn {
+    color: var(--pg-accent);
+    opacity: 1;
+}
+
+.starGlyph,
+.starGlyphOn {
+    width: calc(14px * var(--pg-ui-scale));
+    height: calc(14px * var(--pg-ui-scale));
+}
+
+.starGlyphOn {
+    color: var(--pg-accent);
 }
 
 .tileLabel {

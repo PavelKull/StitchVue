@@ -272,6 +272,7 @@ import { FavoriteTrashUnfavoriteDialog } from '../../widgets/favorites-trash-unf
 import { FavoriteMissingOriginDialog } from '../../widgets/favorites-missing-origin-dialog/ui/FavoriteMissingOriginDialog';
 import selectionActionsStyles from '../../widgets/selection-actions/SelectionActions.module.scss';
 import { FolderSidebar } from '../../widgets/folder-sidebar/FolderSidebar';
+import { homeFolderFavoriteAction } from '../../features/folder/lib/folderContextMenuAccess';
 import { driveLevelFolders } from '../../features/folder/lib/driveLevelFolders';
 import { orderFoldersForDisplay } from '../../features/folder/lib/folderOrder';
 import { insertServiceFolder } from '../../features/folder/lib/insertServiceFolder';
@@ -2119,10 +2120,6 @@ export function GalleryPage() {
         }
     }, [view.serviceRole, massUnfavoriteExitingFavorites]);
     const folderContext = useFolderContextMenu({
-        isFolderFavorite: (path) =>
-            homeFavoriteShortcuts.some(
-                (folder) => pathKey(folder.path) === pathKey(path),
-            ),
         onFolderFavoritesChanged: setHomeFavoriteShortcuts,
         onRenamed: (event) => {
             const activity = favoritesActivityAfterRename(
@@ -5706,6 +5703,17 @@ export function GalleryPage() {
                         unavailable={
                             'unavailable' in folder &&
                             folder.unavailable === true
+                        }
+                        favorite={folder.favoriteShortcut === true}
+                        onToggleFavorite={
+                            homeFolderFavoriteAction(
+                                folder,
+                                view.path ?? '',
+                                folder.favoriteShortcut === true,
+                            )
+                                ? () =>
+                                      folderContext.toggleFolderFavorite(folder)
+                                : undefined
                         }
                         pendingCreate={
                             view.path
