@@ -42,6 +42,8 @@ UI expectation, checked with the favorites overlay tests already next to `src/fe
 
 ## 4. Manual smoke after a behavior slice
 
+Seen in the dev app on 2026-12-12: a folder of photos opened and the pictures appeared. Not yet run on a fixture of about twenty photos: hiding the left navigation and restarting, the jump button on a slow folder, starring several photos across a restart, and hiding the navigation while a photo is open.
+
 Use a fixture folder of about twenty photos, then, separately, a folder of about two thousand only for the diagnosis below.
 
 - Turn the left navigation off, restart, confirm it stays off, open a favorite folder from the drive-level screen, confirm the left edge does not bring the block back.
@@ -57,7 +59,7 @@ Later speed checks use `E:\Последнее на разбор\DJI_002` and onl
 
 ## 6. Update
 
-Install a new build over one that already has a last folder and favorite copies. Confirm those survive, the installer assets match `contracts/release-compat.md`, and a missing new preference leaves the left navigation visible.
+Recorded 2026-12-12. A fixture preference file without the navigation key still loads with the left navigation shown, and a saved last folder, layout, and zoom stay beside it. Test: `keeps a saved last folder when an older preference file has no navigation key`. The NSIS config has no hook that deletes `%LOCALAPPDATA%\StitchVue\`. `Setup.exe` was not installed over a live or fixture profile, so survival of favorite copies on disk was not observed in an installer run.
 
 ## 7. Structure slice
 

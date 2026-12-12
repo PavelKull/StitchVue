@@ -44,7 +44,7 @@ description: "Task list for gallery evolution"
 
 - [x] T004 [US1] Keep the absent-preference default "navigation shown" in `src/features/settings/lib/settingsPreferences.ts` when the navigation checkbox from US3 is added. Evidence: missing key stays `true` in `settingsPreferences.ts`.
 - [x] T005 [US1] Extend `src/features/settings/lib/settingsPreferences.test.ts` so a saved file without the new key still loads with navigation shown. Evidence: `keeps the left navigation visible when the saved file has no key`.
-- [ ] T006 [US1] Check an upgrade of a fixture profile against `specs/004-gallery-evolution/quickstart.md` section 6 and record the result in `specs/004-gallery-evolution/quickstart.md`
+- [x] T006 [US1] Check an upgrade of a fixture profile against `specs/004-gallery-evolution/quickstart.md` section 6 and record the result in `specs/004-gallery-evolution/quickstart.md`. Evidence: the older-preference fixture keeps the navigation shown and the last folder. `Setup.exe` was not run.
 
 **Checkpoint**: Update path is unchanged. New keys do not reset old behavior.
 

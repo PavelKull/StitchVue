@@ -216,6 +216,23 @@ describe("settingsPreferences", () => {
     assert.equal(prefs.confirmMove, "never");
   });
 
+  it("keeps a saved last folder when an older preference file has no navigation key", () => {
+    localStorage.setItem(V2, JSON.stringify({ confirmMove: "never", locale: "ru" }));
+    saveGallerySessionMemory({
+      lastFolderPath: "C:\\fixture\\album",
+      lastLayoutMode: "mosaic",
+      lastRowsPerScreen: 3,
+    });
+    const prefs = loadPreferences();
+    const memory = loadGallerySessionMemory();
+    assert.equal(prefs.showLeftNavigation, true);
+    assert.equal(prefs.confirmMove, "never");
+    assert.equal(prefs.locale, "ru");
+    assert.equal(memory.lastFolderPath, "C:\\fixture\\album");
+    assert.equal(memory.lastLayoutMode, "mosaic");
+    assert.equal(memory.lastRowsPerScreen, 3);
+  });
+
   it("persists a hidden left navigation", () => {
     savePreferences({ showLeftNavigation: false });
     assert.equal(loadPreferences().showLeftNavigation, false);
