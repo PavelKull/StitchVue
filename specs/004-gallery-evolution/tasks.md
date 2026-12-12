@@ -146,8 +146,8 @@ description: "Task list for gallery evolution"
 **Independent Test**: Rerun the tests from US2 and US5 and the smoke from `specs/004-gallery-evolution/quickstart.md` section 4. Results match the pre-move build.
 
 - [x] T030 [US8] Move folder load and open from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/directory/` with the same `requestId` behavior. Evidence: `useGalleryFolderLoad` keeps the three `requestId` checks and calls `beginDirectorySession` before browse. `npm run typecheck` passed.
-- [ ] T031 [US8] Move scroll reporting from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/viewport/`
-- [ ] T032 [US8] Move the thumbnail progress subscription from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/pipeline/`
+- [x] T031 [US8] Move scroll reporting from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/viewport/`. Evidence: `useGalleryScrollReporting`. `npm run typecheck` passed. Scroll tests passed.
+- [x] T032 [US8] Move the thumbnail progress subscription from `src/pages/gallery/GalleryPage.tsx` into `src/features/gallery/model/pipeline/`. Evidence: `useGalleryThumbProgress` now lives beside `galleryPipelineEvents`, which already listens for thumbnail events. Thumb progress tests passed.
 - [ ] T033 [P] [US8] Move star and add-queue coordination from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
 - [ ] T034 [P] [US8] Move mass-unfavorite dialogs from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
 - [ ] T035 [P] [US8] Move file actions from `src/pages/gallery/GalleryPage.tsx` into `src/features/selection/model/`

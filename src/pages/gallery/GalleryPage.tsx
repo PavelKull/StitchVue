@@ -69,7 +69,7 @@ import {
     retainUnchanged,
 } from '../../features/gallery/lib/cache/folderHotCache';
 import { useGalleryIndexingSync } from '../../features/gallery/model/indexing/useGalleryIndexingSync';
-import { useGalleryThumbProgress } from '../../features/gallery/useGalleryThumbProgress';
+import { useGalleryThumbProgress } from '../../features/gallery/model/pipeline/useGalleryThumbProgress';
 import {
     aheadForInterval,
     isFastPace,
@@ -294,7 +294,7 @@ import {
     type AppPreferences,
 } from '../../features/settings/lib/settingsPreferences';
 import { FOLDER_HEADER_TOP_PX } from '../../widgets/gallery-grid/folderHeaderScroll';
-import { firstGeometryRange } from '../../widgets/gallery-grid/layout';
+import { useGalleryScrollReporting } from '../../features/gallery/model/viewport/useGalleryScrollReporting';
 import {
     FOLDER_HEADER_MORPH_MS,
     StitchVueGrid,
@@ -327,10 +327,6 @@ import {
     resolveGalleryEmptyKind,
 } from '../../features/gallery/lib/listing/galleryEmptyState';
 import { clearThumbnailCache } from '../../features/gallery/api/galleryCacheApi';
-import {
-    setGeometryRange,
-    setVisibleRange,
-} from '../../features/gallery/api/galleryGeometryApi';
 import { startIndexing } from '../../features/gallery/api/galleryIndexingApi';
 import { restorePromptText } from '../../features/gallery/lib/directory/restorePromptText';
 import { useGalleryFolderHistory } from '../../features/gallery/model/directory/useGalleryFolderHistory';
@@ -1287,57 +1283,6 @@ export function GalleryPage() {
         setUpdateOperationsBlocked(fileOperation !== null || unfavoriteBusy);
     }, [fileOperation, unfavoriteBusy, setUpdateOperationsBlocked]);
 
-    const reportVisible = useCallback(
-        (
-            start: number,
-            end: number,
-            tier: number,
-            focusStart: number,
-            focusEnd: number,
-        ) => {
-            void setVisibleRange({
-                start,
-                end,
-                focusStart,
-                focusEnd,
-                tier,
-            });
-        },
-        [],
-    );
-
-    const reportGeometry = useCallback((start: number, end: number) => {
-        void setGeometryRange(start, end);
-    }, []);
-
-    function reportGeometryRange(fileCount: number) {
-        const node = photoGridViewportRef.current;
-        const range = firstGeometryRange(
-            node?.clientWidth ?? 0,
-            node?.clientHeight ?? 0,
-            rowsRef.current,
-            fileCount,
-        );
-        if (range.end > 0) {
-            void setGeometryRange(range.start, range.end);
-        }
-    }
-
-
-    async function clearCache(): Promise<void> {
-        await clearThumbnailCache();
-        thumbsRef.current = new Map();
-        setThumbVersion((value) => value + 1);
-        refreshUsage();
-        if (view.path && view.images.length > 0) {
-            const sorted = sortPhotos(view.images, gallerySortRef.current);
-            indexedPathsRef.current = sorted.map((file) => file.path);
-            thumbSeen.current = false;
-            await startIndexing(view.path, sorted, requestId.current);
-            reportGeometryRange(sorted.length);
-        }
-    }
-
     const directoryKey = view.path ? pathKey(view.path) : null;
     const addServiceFolderToView = useCallback(
         (folderPath: string, role: ServiceRole) => {
@@ -1543,13 +1488,18 @@ export function GalleryPage() {
             viewportRef: photoGridViewportRef,
             commitScrollJump,
         });
-    const reportGalleryScrollActivity = useCallback(
-        (top: number) => {
-            notifyGalleryScrollTop(top, scrollTopRef.current);
-            reportScrollActivity(top);
-        },
-        [notifyGalleryScrollTop, reportScrollActivity, scrollTopRef],
-    );
+    const {
+        reportVisible,
+        reportGeometry,
+        reportGeometryRange,
+        reportGalleryScrollActivity,
+    } = useGalleryScrollReporting({
+        viewportRef: photoGridViewportRef,
+        rowsRef,
+        scrollTopRef,
+        notifyGalleryScrollTop,
+        reportScrollActivity,
+    });
     resetScrollActivityRef.current = () => {
         clearPendingScrollToEnd();
         resetScrollActivityForFolderChange();
@@ -1600,6 +1550,19 @@ export function GalleryPage() {
     });
     const gallerySortRef = useRef(gallerySort);
     gallerySortRef.current = gallerySort;
+    async function clearCache(): Promise<void> {
+        await clearThumbnailCache();
+        thumbsRef.current = new Map();
+        setThumbVersion((value) => value + 1);
+        refreshUsage();
+        if (view.path && view.images.length > 0) {
+            const sorted = sortPhotos(view.images, gallerySortRef.current);
+            indexedPathsRef.current = sorted.map((file) => file.path);
+            thumbSeen.current = false;
+            await startIndexing(view.path, sorted, requestId.current);
+            reportGeometryRange(sorted.length);
+        }
+    }
     const { load, openFolder, stashOpenFolder } = useGalleryFolderLoad({
         requestId,
         photoFlipGen,

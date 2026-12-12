@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     pipelineStatsApplyToSession,
     resolveFolderThumbnailsPending,
-} from './useGalleryThumbProgress.ts';
+} from './model/pipeline/useGalleryThumbProgress.ts';
 
 test('pipeline stats ignored when request id does not match thumb session', () => {
     assert.equal(pipelineStatsApplyToSession(2, 1), false);
