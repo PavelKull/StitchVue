@@ -105,6 +105,13 @@
     color: var(--pg-accent);
 }
 
+.starOn svg path,
+.starOn:hover svg path,
+.starGlyphOn svg path {
+    fill: var(--pg-accent);
+    stroke: var(--pg-accent);
+}
+
 .tileLabel {
     display: -webkit-box;
     overflow: hidden;
