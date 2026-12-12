@@ -1,6 +1,6 @@
 # Feature Specification: Gallery Evolution
 
-**Feature Branch**: `deferred` (working tree is dirty on `docs/portfolio-presentation`; no branch was created)
+**Feature Branch**: `feat/gallery-evolution`
 
 **Working directory**: `C:\Users\Pavel\Desktop\ImageGrid` (ordinary branch; no worktree — `.cursor/rules/git-branch-workflow.mdc`)
 

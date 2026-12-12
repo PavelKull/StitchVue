@@ -4,7 +4,7 @@
 
 **Working directory**: `C:\Users\Pavel\Desktop\ImageGrid` (ordinary Git branch only — no worktree/clone; see `.cursor/rules/git-branch-workflow.mdc`)
 
-**Git checkout**: `docs/portfolio-presentation`. No feature branch was created. The working tree was already dirty. Do not stash, reset, or open a second checkout to avoid that.
+**Git checkout**: `feat/gallery-evolution`, created from `docs/portfolio-presentation` after commit `42ae38a`. Code changes for this feature stay on this branch. Do not stash, reset, or open a second checkout.
 
 **Input**: Feature specification from `/specs/004-gallery-evolution/spec.md`
 
