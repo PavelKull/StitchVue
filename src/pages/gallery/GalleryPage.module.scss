@@ -316,8 +316,9 @@
     color: var(--pg-icon-drive);
 }
 
-.folderIconFavorite svg {
-    fill: var(--pg-accent);
+.folderIconFavorite svg,
+.folderIconFavorite svg path {
+    fill: none;
     stroke: var(--pg-accent);
 }
 

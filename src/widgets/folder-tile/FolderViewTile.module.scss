@@ -77,13 +77,22 @@
 }
 
 .tile:hover .star,
-.tile:focus-within .star {
+.tile:focus-within .star,
+.tile:hover .starOn,
+.tile:focus-within .starOn {
     opacity: 1;
 }
 
-.starOn {
+.starOn,
+.starOn:hover,
+.starGlyphOn,
+.starOn:hover .starGlyphOn {
     color: var(--pg-accent);
-    opacity: 1;
+    background: transparent;
+}
+
+.starOn {
+    opacity: 0;
 }
 
 .starGlyph,
