@@ -29,7 +29,6 @@
 .folderHeader {
   flex: none;
   width: 100%;
-  padding-top: calc(36px * var(--pg-ui-scale));
   overflow: hidden;
   overflow-anchor: none;
   transition: none;
@@ -41,6 +40,8 @@
 
 .folderHeaderInner {
   width: 100%;
+  padding-top: calc(36px * var(--pg-ui-scale));
+  padding-bottom: calc(16px * var(--pg-ui-scale));
 }
 
 .spacer {
@@ -268,6 +269,18 @@
 
   &:disabled {
     cursor: default;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--pg-accent);
+
+    .fileActionIcon {
+      filter: drop-shadow(0 0 4px var(--pg-accent));
+    }
+
+    svg {
+      fill: currentColor;
+    }
   }
 
   &[aria-pressed="true"] {
