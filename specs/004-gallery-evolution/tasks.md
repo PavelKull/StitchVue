@@ -107,9 +107,9 @@ description: "Task list for gallery evolution"
 
 - [ ] T023 [US5] Seal a high-risk task file under `docs/refactoring/tasks/` for the favorite click path and the existing copy command. Allowed behavior is the current `CopyToLocalFavorites` journal, not a new command
 - [x] T024 [US5] Stop a second star waiting on the in-flight copy in `src/pages/gallery/GalleryPage.tsx` and `src/features/favorites/lib/favoriteOptimisticOverlay.ts`, while `favoriteDisplayOn` still shows the desired star immediately. Later stars queue and the overlay paints before the copy returns.
-- [ ] T025 [US5] Report success only after the copy journal finishes in `src-tauri/src/file_ops/favorites.rs` and the pipeline execute path. A failed or partial copy rolls the star back and does not drop an unrelated path
-- [ ] T026 [US5] Resume a pending copy once on the next launch through the existing boot reconcile, without starting a second `CopyToLocalFavorites` for a completed photo
-- [ ] T027 [P] [US5] Extend `src/features/favorites/lib/favoriteOptimisticOverlay.test.ts` for an immediate star, a rollback, and two folder batches that do not clear each other's paths
+- [x] T025 [US5] Report success only after the copy journal finishes in `src-tauri/src/file_ops/favorites.rs` and the pipeline execute path. A failed or partial copy rolls the star back and does not drop an unrelated path. Evidence: the page confirms a path only when status is `copied` or `already_exists` and `errorCode` is empty; journal-incomplete outcomes call `rollbackIndeterminateFavoriteOverlay`.
+- [x] T026 [US5] Resume a pending copy once on the next launch through the existing boot reconcile, without starting a second `CopyToLocalFavorites` for a completed photo. Evidence: `cargo test --lib favorites_copy_recovery` 2026-12-12, 10 passed, including `t4_boot_reconcile_picks_up_pending_with_destination`, `t6_double_reconcile_is_idempotent`, and `t7_repeat_add_uses_already_exists_without_duplicate_files`.
+- [x] T027 [P] [US5] Extend `src/features/favorites/lib/favoriteOptimisticOverlay.test.ts` for an immediate star, a rollback, and two folder batches that do not clear each other's paths. Evidence: pending star, rollback, and `two folder add batches do not clear each other's pending paths`.
 
 **Checkpoint**: Star latency and copy safety match `specs/004-gallery-evolution/contracts/favorite-copy.md`. Commit this slice on its own.
 
@@ -152,7 +152,7 @@ description: "Task list for gallery evolution"
 - [ ] T034 [P] [US8] Move mass-unfavorite dialogs from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
 - [ ] T035 [P] [US8] Move file actions from `src/pages/gallery/GalleryPage.tsx` into `src/features/selection/model/`
 - [ ] T036 [P] [US8] Extract grid scroll and header effects from `src/widgets/gallery-grid/StitchVueGrid.tsx` into a neighboring hook
-- [ ] T037 [P] [US8] Split mosaic and column publication in `src/widgets/gallery-grid/layout.ts` into sibling modules
+- [x] T037 [P] [US8] Split mosaic and column publication in `src/widgets/gallery-grid/layout.ts` into sibling modules. Evidence: layout tests 67 passed. `decodeWindow` stays re-exported from `layout.ts`.
 
 **Checkpoint**: Each move is its own commit. `GalleryPage.tsx` may remain the composer above 800 lines. Sidebar helpers, settings panels, and the viewer wait for a later wave.
 

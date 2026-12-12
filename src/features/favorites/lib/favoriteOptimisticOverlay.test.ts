@@ -118,6 +118,36 @@ test("cancelled add outcome clears pending overlay so star matches disk", () => 
   );
 });
 
+test("two folder add batches do not clear each other's pending paths", () => {
+  let overlay = applyFavoriteOverlayPending(
+    new Map(),
+    "d:\\albums\\one\\a.jpg",
+    "op-folder-one",
+    true,
+    1,
+  );
+  overlay = applyFavoriteOverlayPending(
+    overlay,
+    "d:\\albums\\two\\b.jpg",
+    "op-folder-two",
+    true,
+    1,
+  );
+  assert.equal(
+    favoriteDisplayOn("d:\\albums\\one\\a.jpg", new Set(), overlay, false),
+    true,
+  );
+  const next = clearFavoriteOverlayForOperation(overlay, "op-folder-one");
+  assert.equal(
+    favoriteDisplayOn("d:\\albums\\one\\a.jpg", new Set(), next, false),
+    false,
+  );
+  assert.equal(
+    favoriteDisplayOn("d:\\albums\\two\\b.jpg", new Set(), next, false),
+    true,
+  );
+});
+
 test("clearFavoriteOverlayForOperation removes only matching pending ops", () => {
   let overlay = applyFavoriteOverlayPending(new Map(), "a", "op1", true, 1);
   overlay = applyFavoriteOverlayPending(overlay, "b", "op2", true, 1);
