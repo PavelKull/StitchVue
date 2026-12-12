@@ -2362,11 +2362,17 @@ export function GalleryPage() {
         files: ImageFile[],
         confirmed = false,
     ) {
+        if (!viewRef.current.path || files.length === 0) {
+            return;
+        }
         if (
-            fileOperationRef.current ||
-            !viewRef.current.path ||
-            files.length === 0
+            action === 'copy_to_local_favorites' &&
+            fileOperationRef.current
         ) {
+            tryQueueFavoriteAdds(files, viewRef.current.path);
+            return;
+        }
+        if (fileOperationRef.current) {
             return;
         }
         if (viewRef.current.serviceRole) {
@@ -2791,6 +2797,7 @@ export function GalleryPage() {
                     favoritesCoordinatorRef.current.endFileOperation(id);
                     syncFavoritesFolderPendingCreate(directory);
                     bumpFavoriteAddQueueRevision();
+                    void drainFavoriteAddQueue(directory);
                 }
             });
     }
@@ -3560,6 +3567,7 @@ export function GalleryPage() {
             favoritesCoordinatorRef.current.endFileOperation(batchOperationId);
             syncFavoritesFolderPendingCreate(directory);
             bumpFavoriteAddQueueRevision();
+            void drainFavoriteAddQueue(directory);
         }
     }
 
@@ -3626,9 +3634,12 @@ export function GalleryPage() {
         files: readonly ImageFile[],
         directory: string,
     ): boolean {
+        const favoriteCopyInFlight =
+            fileOperationRef.current?.action === 'copy_to_local_favorites';
         if (
             favoritesCoordinatorRef.current.conflictForDirectory(directory)
-                .status === 'free'
+                .status === 'free' &&
+            !favoriteCopyInFlight
         ) {
             return false;
         }
@@ -4158,9 +4169,12 @@ export function GalleryPage() {
             viewRef.current.serviceRole ||
             inTrash ||
             busyPaths.has(key) ||
-            fileOperationRef.current ||
             isFavoriteOverlayBlockingAdd(favoriteOverlayRef.current, key)
         ) {
+            return;
+        }
+        if (fileOperationRef.current) {
+            tryQueueFavoriteAdds([file], directory);
             return;
         }
         if (tryQueueFavoriteAdds([file], directory)) {
@@ -4230,6 +4244,7 @@ export function GalleryPage() {
             markBusy([key], false);
             syncFavoritesFolderPendingCreate(directory);
             bumpFavoriteAddQueueRevision();
+            void drainFavoriteAddQueue(directory);
         }
     }
 
