@@ -25,7 +25,7 @@ Only the visible row window (plus overscan) is mounted. Layout math for justifie
 
 ### 3. Session-guarded async boundary (React ↔ Rust)
 
-Every folder open bumps a monotonic `session` / `requestId`. Backend events carry `session`; frontend helpers in `src/features/gallery/directorySession.ts` drop stale batches. Same idea on the Rust side: `begin_directory_session` rejects going backwards and cancels work tied to the previous session. This is the main defense against “wrong folder flash” races.
+Every folder open bumps a monotonic `session` / `requestId`. Backend events carry `session`; frontend helpers in `src/features/gallery/lib/directory/directorySession.ts` drop stale batches. Same idea on the Rust side: `begin_directory_session` rejects going backwards and cancels work tied to the previous session. This is the main defense against “wrong folder flash” races.
 
 ### 4. Optimistic favorites with durable file ops
 
@@ -35,10 +35,11 @@ UI can flip favorites immediately and roll back on failure. Rust file operations
 
 | Claim | Evidence |
 |-------|----------|
-| Session safety | `src/features/gallery/**/directorySession.test.ts` and related gallery pipeline tests; invariant I1 in `INVARIANTS.md` |
+| Session safety | `src/features/gallery/lib/directory/directorySession.test.ts` and related gallery pipeline tests; invariant I1 in `INVARIANTS.md` |
+| Layout microbenchmark | `scripts/bench-layout.ts` exercises layout math with synthetic aspect ratios; it does not measure end-to-end scan, decode, or scroll performance |
 | Frontend quality gate | `npm run typecheck`, `npm test` (also [CI](../.github/workflows/ci.yml)) |
 | Rust quality gate | `cargo test --manifest-path src-tauri/Cargo.toml --locked` |
-| Ship path | Tagged releases via [release.yml](../.github/workflows/release.yml); latest public build [v0.1.7](https://github.com/PavelKull/StitchVue/releases/tag/v0.1.7) |
+| Ship path | Tagged releases via [release.yml](../.github/workflows/release.yml); [latest published build](https://github.com/PavelKull/StitchVue/releases/latest) |
 
 ## What this is not
 

@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible problem in StitchVue.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove private photo content and personal file paths from screenshots and logs. For a suspected vulnerability, use SECURITY.md instead of this public form.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open a folder...\n2. Select a photo...\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: StitchVue version
+      placeholder: "0.1.7"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2, x64"
+    validations:
+      required: true
+  - type: input
+    id: image-format
+    attributes:
+      label: Image format, if relevant
+      placeholder: "JPEG, HEIC, DNG, ..."
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Additional context
+      description: Screenshots, safe sample files, error text, or workarounds.

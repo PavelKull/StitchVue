@@ -1,4 +1,5 @@
 @use "design-tokens";
+@use "../../../design-system/stitchvue-base";
 @use "stitchvue-scrollbar";
 
 @font-face {
@@ -9,30 +10,6 @@
   font-display: swap;
 }
 
-html,
-body,
 #root {
   height: 100%;
-  margin: 0;
 }
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  overflow: hidden;
-  color: var(--pg-text-primary);
-  background: var(--pg-bg);
-  font-family: var(--pg-font);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
-
-button,
-input,
-textarea,
-select {
-  font-family: inherit;
-}
-

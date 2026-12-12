@@ -10,6 +10,21 @@ description: "Actionable task decomposition for Safe Favorites Lifecycle (plan p
 
 **Governance**: This file is **SpecKit planning only**. Each implementation slice MUST become a **sealed** task under `docs/refactoring/tasks/` per [TASK_HANDOFF.md](../../docs/refactoring/TASK_HANDOFF.md) (`--seal`, `--preflight`, `--auth`, `--strict`). **Do not** auto-create sealed tasks from this document.
 
+## Execution evidence
+
+Historical results from the linked records. Open items include work awaiting reconciliation or acceptance.
+
+| IDs | Implementation record | Recorded outcome |
+|---|---|---|
+| T001–T004 | [отчёт FAV-P0-RUST-VERIFY](../../docs/refactoring/tasks/TASK-2026-FAV-P0-RUST-VERIFY.md) | P0 fixtures recorded RED for T001 and PASS for T002–T004. T001 later turned GREEN in P4. T002 reports preservation of the occupied target via relocation; the specified abort still needs a matching verdict. |
+| T005–T007 | [отчёт FAV-P0-FE-VERIFY](../../docs/refactoring/tasks/TASK-2026-FAV-P0-FE-VERIFY.md) | Frontend fixture checks passed. Recovery baseline and P0 gate recorded in [отчёт FAV-P0-GATES-DOC](../../docs/refactoring/tasks/TASK-2026-FAV-P0-GATES-DOC.md). |
+| T008–T014b | [отчёт FAV-P1-IDENTITY](../../docs/refactoring/tasks/TASK-2026-FAV-P1-IDENTITY.md) | Completed report with identity and relocation checks, including permission and cross-volume failures. The report lists guardian review and fixture smoke as the next steps. |
+| T015–T022b | [отчёт FAV-P2-RECONCILE-BE](../../docs/refactoring/tasks/TASK-2026-FAV-P2-RECONCILE-BE.md) | Scoped reconcile checks passed. Frontend triggers are documented in [отчёт FAV-P2-RECONCILE-FE](../../docs/refactoring/tasks/TASK-2026-FAV-P2-RECONCILE-FE.md). Both TASK headers say completed; executor reports record verification pending guardian. |
+| T023–T029 | [отчёт FAV-P3-NOTICES](../../docs/refactoring/tasks/TASK-2026-FAV-P3-NOTICES.md) | Completed report records DTO and UI changes, deferred optional IPC, typecheck and focused checks. |
+| T030–T039 | [отчёт FAV-P4A-DISPATCH](../../docs/refactoring/tasks/TASK-2026-FAV-P4A-DISPATCH.md) | T001 GREEN after T030. FR-11 UI and folder selection remain at verification in [отчёт FAV-P4-FE-FR11](../../docs/refactoring/tasks/TASK-2026-FAV-P4-FE-FR11.md) and [отчёт FAV-P4B-CHOOSE-FOLDER](../../docs/refactoring/tasks/TASK-2026-FAV-P4B-CHOOSE-FOLDER.md). |
+| T040–T046 | [отчёт FAV-P5-BATCH-BE](../../docs/refactoring/tasks/TASK-2026-FAV-P5-BATCH-BE.md) | Backend reports T040/T041/T045 at verification. [отчёт FAV-P5-BATCH-FE](../../docs/refactoring/tasks/TASK-2026-FAV-P5-BATCH-FE.md) is approved with an empty executor report. |
+| T047–T053 | [отчёт FAV-P6-RELEASE](../../docs/refactoring/tasks/TASK-2026-FAV-P6-RELEASE.md) | Approved, executor report empty. [Quickstart](./quickstart.md) contains the scenario matrix and smoke procedure; SC-010 requires a recorded run. |
+
 **Risk legend**
 
 | Label | Meaning |
@@ -50,13 +65,13 @@ description: "Actionable task decomposition for Safe Favorites Lifecycle (plan p
 
 **Sealed task hint**: VERIFY bundle (P0) + optional FE VERIFY — split by layer.
 
-- [ ] T001 [P] [P0] [VERIFY] Add Rust test: `NeedsConfirm` + `confirmed` without FR-11 resolution must not call `relocate_distributed` for `unknown_origin` in `src-tauri/src/file_ops/favorites.rs` (expect **fail** until T030)
+- [x] T001 [P] [P0] [VERIFY] Add Rust test: `NeedsConfirm` + `confirmed` without FR-11 resolution must not call `relocate_distributed` for `unknown_origin` in `src-tauri/src/file_ops/favorites.rs` (expect **fail** until T030)
 - [ ] T002 [P] [P0] [VERIFY] Add Rust test: return-to-source with different file at stored origin path aborts without overwrite (EC-12, EC-22, CL-00) in `src-tauri/src/file_ops/favorites.rs` or `favorites_copy_recovery`
-- [ ] T003 [P] [P0] [VERIFY] Add Rust test: scoped reconcile stub is metadata-only — no user photo delete in `src-tauri/src/file_ops/reconcile.rs` tests (blocks T015)
-- [ ] T004 [P] [P0] [VERIFY] Add Rust test: unavailable volume does not purge `favorite_copies` row (EC-02, CL-P04) in `src-tauri/src/file_ops/favorites.rs`
-- [ ] T005 [P] [P0] [VERIFY] Add frontend test: CL-P03 routing — unverified origin → FR-11 bucket in `src/features/favorites/lib/mapRemovalToUiRoute.test.ts`
-- [ ] T006 [P] [P0] [VERIFY] Extend `src/features/selection/lib/removeFavoritesBatch.test.ts` for `fr11Required` preview bucket (EC-10)
-- [ ] T007 [P0] [LOW] Document P0 sealed split + **recovery baseline** (`favorites_copy_recovery`, `favorites_trash_lifecycle_final`) in `specs/001-safe-favorites-lifecycle/quickstart.md` § «Phase 0 gates»
+- [x] T003 [P] [P0] [VERIFY] Add Rust test: scoped reconcile stub is metadata-only — no user photo delete in `src-tauri/src/file_ops/reconcile.rs` tests (blocks T015)
+- [x] T004 [P] [P0] [VERIFY] Add Rust test: unavailable volume does not purge `favorite_copies` row (EC-02, CL-P04) in `src-tauri/src/file_ops/favorites.rs`
+- [x] T005 [P] [P0] [VERIFY] Add frontend test: CL-P03 routing — unverified origin → FR-11 bucket in `src/features/favorites/lib/mapRemovalToUiRoute.test.ts`
+- [x] T006 [P] [P0] [VERIFY] Extend `src/features/selection/lib/removeFavoritesBatch.test.ts` for `fr11Required` preview bucket (EC-10)
+- [x] T007 [P0] [LOW] Document P0 sealed split + **recovery baseline** (`favorites_copy_recovery`, `favorites_trash_lifecycle_final`) in `specs/001-safe-favorites-lifecycle/quickstart.md` § «Phase 0 gates»
 
 ---
 
@@ -68,15 +83,15 @@ description: "Actionable task decomposition for Safe Favorites Lifecycle (plan p
 
 **Depends on**: P0 VERIFY green (T001–T004, T007 baseline).
 
-- [ ] T008 [P1] [HIGH] Implement `OriginAvailability` (Accessible | Missing | Unavailable) in `src-tauri/src/file_ops/favorites.rs`
-- [ ] T009 [P1] [HIGH] Shared identity gate T0–T3 per [research.md](./research.md) R1 + identity rules above in `src-tauri/src/file_ops/favorites.rs`
-- [ ] T010 [P1] [HIGH] Wire gate into `execute_relocate` / return-to-source: block overwrite; identity-conflict outcome (CL-00, FR-011a) in `src-tauri/src/file_ops/favorites.rs`
-- [ ] T011 [P1] [HIGH] Re-run full gate in `revalidate_*` immediately before FS move after confirm (EC-17, FR-012) in `src-tauri/src/file_ops/favorites.rs`
-- [ ] T012 [P] [P1] [VERIFY] Rust test: name collision — no overwrite (EC-03) in favorites test module
-- [ ] T013 [P] [P1] [VERIFY] Rust test: cross-volume move failure keeps source (EC-07, EC-13) — **P1 recovery gate** before T031
-- [ ] T014 [P] [P1] [VERIFY] Rust test: permission denied on target does not delete copy (EC-14)
-- [ ] T014a [P] [P1] [VERIFY] Rust test: FR-11 A / relocate to stored origin parent — missing parent dir → error, **no** `create_dir_all` (EC-01) in `src-tauri/src/file_ops/favorites.rs` tests
-- [ ] T014b [P] [P1] [VERIFY] Rust test: favorites path safety — extended `\\?\` + Unicode path keys; relocate/unfavorite rejects unsafe junction/reparse targets where applicable (EC-19) in `src-tauri/src/file_ops/favorites.rs` or `database` path_key tests
+- [x] T008 [P1] [HIGH] Implement `OriginAvailability` (Accessible | Missing | Unavailable) in `src-tauri/src/file_ops/favorites.rs`
+- [x] T009 [P1] [HIGH] Shared identity gate T0–T3 per [research.md](./research.md) R1 + identity rules above in `src-tauri/src/file_ops/favorites.rs`
+- [x] T010 [P1] [HIGH] Wire gate into `execute_relocate` / return-to-source: block overwrite; identity-conflict outcome (CL-00, FR-011a) in `src-tauri/src/file_ops/favorites.rs`
+- [x] T011 [P1] [HIGH] Re-run full gate in `revalidate_*` immediately before FS move after confirm (EC-17, FR-012) in `src-tauri/src/file_ops/favorites.rs`
+- [x] T012 [P] [P1] [VERIFY] Rust test: name collision — no overwrite (EC-03) in favorites test module
+- [x] T013 [P] [P1] [VERIFY] Rust test: cross-volume move failure keeps source (EC-07, EC-13) — **P1 recovery gate** before T031
+- [x] T014 [P] [P1] [VERIFY] Rust test: permission denied on target does not delete copy (EC-14)
+- [x] T014a [P] [P1] [VERIFY] Rust test: FR-11 A / relocate to stored origin parent — missing parent dir → error, **no** `create_dir_all` (EC-01) in `src-tauri/src/file_ops/favorites.rs` tests
+- [x] T014b [P] [P1] [VERIFY] Rust test: favorites path safety — extended `\\?\` + Unicode path keys; relocate/unfavorite rejects unsafe junction/reparse targets where applicable (EC-19) in `src-tauri/src/file_ops/favorites.rs` or `database` path_key tests
 
 ---
 
@@ -111,13 +126,13 @@ description: "Actionable task decomposition for Safe Favorites Lifecycle (plan p
 
 **Depends on**: P2 T020 (GalleryPage refetch). **P4 must not start** until P1 T009–T011 complete.
 
-- [ ] T023 [P3] [MED] Optional `reconcileSuggested` / `fr11Required` on removal DTOs in `src-tauri/src/file_ops/favorites.rs` per [contracts/ipc-favorites-lifecycle.md](./contracts/ipc-favorites-lifecycle.md)
-- [ ] T024 [P3] [MED] **Architecture gate**: optional `favorites_reconcile_status` IPC vs `file_op_log` in TS — defer unless T025 cannot use DTO + refetch
-- [ ] T025 [P3] [MED] Map `ST_NEEDS_RECONCILIATION` to notice in `src/pages/gallery/GalleryPage.tsx` (after T020)
-- [ ] T026 [P3] [MED] Disk-confirmed stars in `src/features/favorites/lib/favoritePathsServerSync.ts`
-- [ ] T027 [P3] [MED] Optimistic rollback on indeterminate link in `src/features/favorites/lib/favoriteOptimisticOverlay.ts`
-- [ ] T028 [P] [P3] [LOW] i18n keys for needs-review / partial success in `src/shared/locales/`
-- [ ] T029 [P] [P3] [VERIFY] FE test: no full-success when journal incomplete in `src/features/favorites/lib/favoritePathsServerSync.test.ts`
+- [x] T023 [P3] [MED] Optional `reconcileSuggested` / `fr11Required` on removal DTOs in `src-tauri/src/file_ops/favorites.rs` per [contracts/ipc-favorites-lifecycle.md](./contracts/ipc-favorites-lifecycle.md)
+- [x] T024 [P3] [MED] **Architecture gate**: optional `favorites_reconcile_status` IPC vs `file_op_log` in TS — defer unless T025 cannot use DTO + refetch
+- [x] T025 [P3] [MED] Map `ST_NEEDS_RECONCILIATION` to notice in `src/pages/gallery/GalleryPage.tsx` (after T020)
+- [x] T026 [P3] [MED] Disk-confirmed stars in `src/features/favorites/lib/favoritePathsServerSync.ts`
+- [x] T027 [P3] [MED] Optimistic rollback on indeterminate link in `src/features/favorites/lib/favoriteOptimisticOverlay.ts`
+- [x] T028 [P] [P3] [LOW] i18n keys for needs-review / partial success in `src/shared/locales/`
+- [x] T029 [P] [P3] [VERIFY] FE test: no full-success when journal incomplete in `src/features/favorites/lib/favoritePathsServerSync.test.ts`
 
 ---
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-17
 
-**Status**: Draft — clarify complete (ready for `/speckit-plan`)
+**Status**: Implementation documented in stages. See [task results](./tasks.md#execution-evidence) and [fixture checks](./quickstart.md). Release smoke SC-010 awaits a recorded run.
 
 **Input**: Product TZ «Безопасный жизненный цикл Favorites» + read-only audit `docs/audit/favorites/`
 

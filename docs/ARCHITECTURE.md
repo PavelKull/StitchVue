@@ -32,7 +32,7 @@
 
 ## Поток открытия каталога
 
-Подтверждено в `GalleryPage.tsx` (~1504–1587) и `selectFolder.ts`:
+Подтверждено в функции `load` (`src/pages/gallery/GalleryPage.tsx`) и обёртке `src/features/select-folder/lib/selectFolder.ts`:
 
 1. UI увеличивает `requestId` (сессия) и сбрасывает локальное состояние выбора/viewer.
 2. `invoke('begin_directory_session', { session, folder })` → `Pipeline::begin_session` (`pipeline/mod.rs`): отклоняет `session <= board.session`, отменяет hover/viewer, очищает board, включает watcher.
@@ -40,19 +40,19 @@
 4. После полного listing UI вызывает `start_indexing` с `files` и `session` → `Pipeline::index` (игнорирует `session < board.session`).
 5. Viewport сообщает `set_visible_range` / `set_geometry_range` / `set_scrolling` для приоритетов очереди.
 
-Хелперы listing/sort: `src/features/gallery/galleryListing.ts`, `galleryOrder.ts`.
+Хелперы listing/sort: `src/features/gallery/lib/listing/galleryListing.ts`, `src/features/gallery/lib/listing/galleryOrder.ts`.
 
 ## Сессии и устаревшие события
 
-- Frontend: `eventSessionIsCurrent` / `keepCurrentSession` — `src/features/gallery/directorySession.ts` (+ тесты).
-- Подписки: `useGalleryPipelineEvents` (`galleryPipelineEvents.ts`) фильтрует события по `refs.requestId.current`.
+- Frontend: `eventSessionIsCurrent` / `keepCurrentSession` — `src/features/gallery/lib/directory/directorySession.ts` (+ тесты).
+- Подписки: `useGalleryPipelineEvents` (`src/features/gallery/model/pipeline/galleryPipelineEvents.ts`) фильтрует события по `refs.requestId.current`.
 - Backend: события несут поле `session` (`MetaEvent`, `ThumbEvent`, `FailEvent`, `FolderChanged` в `pipeline/mod.rs`). `begin_session` не откатывает номер сессии назад.
 
 ## Миниатюры и кэш
 
 - Генерация и приоритеты: `pipeline/mod.rs` (workers, `priority`, `pick_index` / produce / emit).
-- События UI: `metadata-batch`, `thumbnail-ready`, `thumbnail-failed` (`pipeline/mod.rs` ~3159–3175).
-- Frontend батчит decode превью: `flushThumbnailBatch` в `galleryPipelineEvents.ts`.
+- События UI: `metadata-batch`, `thumbnail-ready`, `thumbnail-failed` (`src-tauri/src/pipeline/mod.rs`, функции `emit_meta`, `emit_thumb`, `emit_fail`).
+- Frontend батчит обновления превью: `flushThumbnailBatch` в `src/features/gallery/model/pipeline/galleryPipelineEvents.ts`.
 - Диск/БД кэша: `cache/mod.rs` (`thumbs_for_sources`, таблица `thumbnail_cache`); корень кэша — `database::app_dir().join("cache")` в `lib.rs`.
 
 **UNVERIFIED:** точная матрица приоритетов tier↔viewport без отдельного разбора scheduler; при изменении — см. [`INVARIANTS.md`](INVARIANTS.md).
@@ -63,8 +63,8 @@
 - Действия: `Action::MoveToLocalTrash` | `CopyToLocalFavorites` (`file_ops/mod.rs`); строки `"move_to_local_trash"` / `"copy_to_local_favorites"`.
 - Идемпотентность claim: `claim` → `Replay` | `Busy` | `Start`; успех → `complete`, ошибка → `abandon`.
 - Прогресс: emit `file-operation-progress` во время `pipeline.execute_file_operation`.
-- Frontend типы: `src/features/selection/fileOperation.ts`.
-- Избранное (копии/undo/batch): `file_ops/favorites.rs`, `favorites_batch.rs`; UI optimistic — `src/features/favorites/*`.
+- Frontend типы: `src/features/selection/lib/fileOperation.ts`.
+- Избранное (копии и пакетное снятие): `file_ops/favorites.rs`, `favorites_batch.rs`; UI optimistic — `src/features/favorites/*`. In-app undo снятия избранного пока не реализован (`Pipeline::undo_favorite_removal` возвращает ошибку).
 
 Сервисные имена папок (константы): `LOCAL_TRASH` / `LOCAL_FAVORITES` в `file_ops/mod.rs`.
 

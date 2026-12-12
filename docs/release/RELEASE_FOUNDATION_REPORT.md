@@ -1,8 +1,10 @@
 # StitchVue — Release Foundation Report
 
+> **Исторический снимок от 2026-10-17.** Упоминания отсутствующих CI, updater и лицензии описывают состояние на дату отчёта. Действующий порядок выпуска описан в [`RELEASING.md`](./RELEASING.md).
+
 **Дата:** 2026-10-17  
 **Основа:** [`RELEASE_READINESS_AUDIT.md`](./RELEASE_READINESS_AUDIT.md)  
-**Агенты:** [README + githubRepo](a7fcca1b-6333-4e75-8985-811c766a7e37), [Updater research](2b7ac7e8-e156-42d2-9d18-7af169c2305c)  
+**Внутренние записи этапа:** README + githubRepo; Updater research.
 **Ограничения этапа:** без коммита, push, публичного релиза, генерации ключей подписи; **Updater и CI/CD не реализованы**.
 
 ---

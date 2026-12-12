@@ -1,3 +1,4 @@
+<!-- Sync Impact Report: 1.2.0 → 1.3.0. Owner authorized automatic delegation of well-defined low-risk tasks in Cursor. Principle IV still applies. Aligned the implementation skill and task template. -->
 # StitchVue Constitution
 
 ## Core Principles
@@ -119,7 +120,7 @@ StitchVue is a Windows desktop gallery: Tauri 2, Rust backend, React/TypeScript 
   AI co-author trailers.
 - Spec-Kit and agent work run in the current `ImageGrid` checkout on a feature
   branch; do not spawn worktrees or alternate project folders by default.
-- Do not launch specialized subagents without explicit user permission.
+- The main Cursor agent may automatically delegate one well-defined low-risk implementation slice to `low-risk-executor` in Auto mode. A user-selected executor or an instruction against delegation takes precedence. For a sealed TASK, honor its assigned executor and all Principle IV gates. Other specialized subagents require explicit user permission.
 - Manual smoke (folder switch, sort, scroll/thumbs, favorites original safety,
   delete/move selection, favorites-folder rename) is mandatory for high-risk work,
   multi-stage series, and release — not after every low-risk local diff.
@@ -143,4 +144,4 @@ Compliance review expectations:
   SpecKit artifact such as feature `tasks.md` produced by `/speckit-tasks`).
   Broken or speculative links MUST NOT be introduced.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-17 | **Last Amended**: 2026-10-19
+**Version**: 1.3.0 | **Ratified**: 2026-10-17 | **Last Amended**: 2026-12-04

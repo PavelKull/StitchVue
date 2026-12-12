@@ -2,7 +2,7 @@
 
 Дата: 2026-10-19. Только документация; код приложения не менялся.
 
-Агенты (read-only): [architecture-coordinator](91e66550-b2aa-4fd8-9144-2a96c43f5186), [backend-decomposition](a1418e7a-ff18-4105-9402-2d1f73297c62), [frontend-decomposition](b36b11e4-80db-49a8-9dfb-70033ba901df). Addendum C-006: [frontend-decomposition](5026be71-1997-4803-830b-a93be16320cd), [backend-decomposition](286ef2d9-406c-4c3b-a600-3c149b020fb7). Расхождения сверены с текущим кодом (истина — реализация, не отчёт).
+Агенты (read-only): architecture-coordinator (`91e66550-b2aa-4fd8-9144-2a96c43f5186`), backend-decomposition (`a1418e7a-ff18-4105-9402-2d1f73297c62`), frontend-decomposition (`b36b11e4-80db-49a8-9dfb-70033ba901df`). Addendum C-006: frontend-decomposition (`5026be71-1997-4803-830b-a93be16320cd`), backend-decomposition (`286ef2d9-406c-4c3b-a600-3c149b020fb7`). Расхождения сверены с текущим кодом (истина — реализация, не отчёт).
 
 ## 1. Git baseline
 

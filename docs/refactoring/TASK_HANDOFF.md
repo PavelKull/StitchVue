@@ -20,7 +20,7 @@ Coordinator нужен для первичной карты и **межмоду�
 
 ### Low
 
-План + TASK (decomposition опционален, если scope очевиден) → пользователь `approved` → executor + адресные тесты.
+Для новой однозначной low-задачи укажи `responsible_agent: low-risk-executor` до утверждения. После утверждения и печати основной агент Cursor передаёт ему путь к TASK для исполнения и адресных тестов. Если в утверждённой задаче уже назначен профильный исполнитель, сохраняй назначение. Decomposition опционален при ясном scope.
 
 Guardian не обязателен, если diff строго в `allowed_paths` и нет хуков/эффектов/IPC.
 
@@ -51,7 +51,7 @@ Decomposition → `approved` → executor → **regression-guardian**.
 1. **architecture-coordinator** — только карта границ и конфликтующие контракты; черновик TASK (`draft`), гипотезы не как требования.
 2. **frontend-decomposition** / **backend-decomposition** — уточнение scope, инварианты, тесты; для low можно пропустить, если план уже однозначен.
 3. Пользователь: `status: approved`, `base_commit: $(git rev-parse HEAD)`, глазами «должно остаться неизменным», затем `--seal` (печать контракта). Смена `allowed_paths` / §2–4 после печати требует снова `approved` + `--seal`.
-4. **frontend-executor** / **backend-executor** — гейты ниже. `in_progress` не разрешение: старт только из `approved` с валидным `approval_hash`.
+4. Назначенный исполнитель (`low-risk-executor`, `frontend-executor` или `backend-executor`) проходит гейты ниже. Старт только из `approved` с валидным `approval_hash`.
 5. **regression-guardian** — medium и high; low — если diff не локальный или риск занижен.
 
 **code-auditor** — вне исполнения; high до правок или по запросу. Не дублировать decomposition.

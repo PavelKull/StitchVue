@@ -1,0 +1,101 @@
+# Research: Gallery Evolution
+
+Date: 2026-12-12. Measurements of a 2000-photo folder were not run. Durations below are UNVERIFIED.
+
+## 1. New photo star stores an independent background copy
+
+**Decision:** The star updates immediately. The stored result remains one independent copy that does not change the original. This wave adds no shortcut-or-copy setting. Hard links stay rejected.
+
+**Rationale:** Owner chose this on 2026-12-12. It matches Constitution I and invariants I8 and I10. The star path already paints before the copy finishes: `toggleFavoriteFile` sets an overlay before `run_file_operation`. What still feels slow is waiting on that operation, and a second star can be blocked while it is in flight.
+
+**Alternatives considered:** A setting for shortcut vs copy. A shortcut now, with a later action that copies original bytes. Both were offered and declined. A hard link was rejected because editing the favorite would change the original.
+
+**Completion rule:** Success is reported only after the copy is recorded (`finish_op` and the origin-copy link). Closing the app leaves a pending journal entry. The next launch resumes that same operation and does not start a second copy. A partial file is not shown as a finished favorite.
+
+## 2. Hidden left navigation
+
+**Decision:** The new checkbox hides the whole left block. After an update the block stays visible until the person turns it off. With it hidden, folders open from the drive-level screen (including favorite-folder shortcuts) and from the gallery's existing up and open-folder actions. The left edge does not reveal the block. No thin strip remains. Edge-peek and pin memory stay separate settings and do not override a full hide.
+
+**Rationale:** Owner chose a real off switch. Favorite-folder shortcuts on the drive-level screen are the way back to favorite places when the block is gone.
+
+**Alternatives considered:** Temporary reveal from the left edge. A thin strip that keeps favorites and drives. Both were declined.
+
+## 3. Jump-control busy mark
+
+**Decision:** The mark stays until every photo in the open folder has a first usable preview or a visible failure. A cache limit does not end the mark early. A sharper preview after the first usable one does not keep it running. A failed preview counts as finished and stays visibly failed.
+
+**Rationale:** Owner chose this. Today `folderThumbnailsPending` returns not-pending when `cacheCapped` is true even if some photos still lack a first preview (`src/features/gallery/lib/thumbnails/folderThumbnailsPending.ts`). The jump control uses that flag via `folderThumbsLoading`. That is the gap FR-008 closes. The cache limit may still stop background work. Only the mark's definition of "ready" changes.
+
+**Alternatives considered:** End the mark when the cache limit stops work. Cover only the current screen. Both were declined.
+
+## 4. Downward hold during a long load
+
+**Decision:** After a downward jump, the view stays at the moving bottom while the list grows and while row heights change, until the person scrolls up or opens another folder. Arrival of photos without that jump does not pull the view down.
+
+**Rationale:** The hold already follows `scrollHeight` growth (`shouldStickFollowScrollGrowth`). It does not follow later row-height growth. `shouldClearPendingScrollToEnd` releases the hold when the list is complete, header geometry is complete, and the view is at the bottom. Row heights can still change after that, when first previews replace placeholders. The hold therefore releases before the true bottom exists.
+
+**Implementation consequence:** Release the hold only when the person scrolls up, the folder changes, or the view is at the bottom and folder readiness (section 3) is true. Re-stick after a jump animation if the bottom moved during the animation. Pointer jitter and the app's own scroll updates do not count as an upward scroll.
+
+**Alternatives considered:** Stick forever against an upward scroll. Rejected. The spec cancels the hold on an intentional upward scroll.
+
+## 5. Slow open of about 2000 photos
+
+**Decision:** This wave records a diagnosis before any required speed change. No thumbnail-scheduler rewrite and no SQLite schema change unless a later measurement shows the wait is there and the owner re-scopes the work. I9 stays UNVERIFIED.
+
+**Rationale:** Likely stages, unverified by a clock:
+
+| Stage | Where it lives | Notes |
+|-------|----------------|-------|
+| Listing | `browse_directory` → `scanner` listing cache and `scan_directory` | Directory read and per-file metadata before indexing. First suspect on a slow disk. |
+| Sort | `galleryOrder` / `sortPhotos` | Usually smaller than a full metadata pass. |
+| Geometry | Pipeline metadata pass, `listingHasCompleteGeometry` | Waits for height or failure. |
+| First previews | Thumbnail ready events, tier at least 256 | This is what the busy mark waits for after section 3. |
+| Sharper previews | Higher tiers | Must not hold the busy mark. Can still use the disk. |
+| EXIF dates | No separate UI gate found | Sort dates come from listing modification time. |
+
+A cold open and a warm open are both required. Leaving the folder must drop that session's results and must not leave the disk busy for the next folder (I1).
+
+**Alternatives considered:** Rewrite thumbnail priority now. Rejected until a measurement separates disk wait from app wait.
+
+## 6. Frontend split
+
+**Decision:** Behavior changes ship in their own sealed tasks. Structure slices are pure moves afterward, locked by tests of the behavior that was just fixed. A typical unit after the split is about 800 lines. Frontend layers stay `pages` → `widgets` → `features` → `entities` → `shared`.
+
+**Rationale:** Line counts from the decomposition pass (total lines): `GalleryPage.tsx` 6422, `StitchVueGrid.tsx` 1362, `layout.ts` 1310, `FolderSidebar.tsx` 920, `SettingsDialog.tsx` 916, `ImageViewer.tsx` 823. A non-blank recount is in the same range. Files under `features/gallery` and `features/favorites` are already under 800 lines. The page still owns directory load, scroll, thumbnail subscription, and favorite actions.
+
+Proposed moves, each preserving current behavior:
+
+1. Folder load and open into `features/gallery/model/directory`.
+2. Scroll reporting into `features/gallery/model/viewport`.
+3. Thumbnail progress subscription into `features/gallery/model/pipeline`.
+4. Star and add queue into `features/favorites/model`.
+5. Mass unfavorite dialogs into their own favorites model module.
+6. File actions into `features/selection/model`.
+7. Grid scroll and header effects into a hook beside `StitchVueGrid`.
+8. Mosaic and column layout into sibling modules beside `layout.ts`.
+
+The page remains a composer and can stay above 800 lines until a later wave. Sidebar helpers, settings panels, and the viewer are that later wave. `ImageViewer` sits on the 800-line boundary.
+
+**Alternatives considered:** Split and change behavior in one diff. Rejected. A regression would have no single cause.
+
+## 7. Backend shape
+
+**Decision:** Keep the current modular monolith. Listing stays in `scanner`. Thumbnails stay in `pipeline`, `thumbnail`, and `cache`. Favorite copies stay in `file_ops` under `Pipeline::execute_file_operation`, action `CopyToLocalFavorites`. The UI stops treating "operation started" as success. `Ok` remains after the journal finishes. Progress carries the operation and the directory and is ignored for a different open folder. Boot reconcile resumes a pending copy. No FSD layout in Rust. No new shortcut command.
+
+**Rationale:** This matches `docs/ARCHITECTURE.md` and avoids an unmeasured scheduler or schema change.
+
+**Alternatives considered:** A new favorites subsystem or a schema migration for shortcuts. Rejected with the owner's copy decision.
+
+## 8. Full-screen close
+
+**Decision:** This wave writes a recommendation and does not change close behavior. The note must cover a visible close mark, a hint that pressing the photo closes it, and at least one further familiar pattern. Each pattern must say what happens for a zoomed or dragged photo, the first and last photo, touch without hover, a light and a dark photo, and an open dialog.
+
+**Rationale:** The owner asked for the research before any control. Current click zones already differ for edges and center. The gap is that this is not obvious.
+
+**Alternatives considered:** Implement a close mark in this wave. Rejected until the owner picks a pattern.
+
+## 9. Update and publication
+
+**Decision:** The installer build and GitHub publication flow stay as specified in `specs/002-stitchvue-release-auto-update`. A missing new preference means the left navigation is visible and a new star still stores an independent copy. Existing favorite copies, the last folder, layout memory, pin memory, and language survive the update. An update that interrupts a copy uses the same pending-journal rule as an ordinary close.
+
+**Alternatives considered:** A new publication path or a cache wipe on upgrade. Rejected. A wiped cache would look like a speed regression on first open.

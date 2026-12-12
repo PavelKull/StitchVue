@@ -4,18 +4,18 @@
 [![Latest release](https://img.shields.io/github/v/release/PavelKull/StitchVue)](https://github.com/PavelKull/StitchVue/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**High-performance Windows photo gallery for large local image libraries.**  
+**Windows photo gallery designed for large local image folders.**  
 Built with **Tauri 2**, **Rust**, **React**, and **TypeScript**.
 
-[**Download StitchVue v0.1.7**](https://github.com/PavelKull/StitchVue/releases/tag/v0.1.7) · [All releases](https://github.com/PavelKull/StitchVue/releases) · [Engineering notes](./docs/ENGINEERING.md)
+[**Download the latest release**](https://github.com/PavelKull/StitchVue/releases/latest) · [User guide](./docs/USER_GUIDE.md) · [Engineering notes](./docs/ENGINEERING.md)
 
 ![StitchVue mosaic gallery with sidebar](docs/screenshots/mosaic.png)
 
-StitchVue is built for folders with tens of thousands of photos: virtualized justified grid, background thumbnail pipeline with on-disk SQLite cache, session-safe folder switching, favorites (copies under a service folder), local trash, and an integrated viewer. Originals stay on disk where you put them; the app stores only cache and library metadata under `%LOCALAPPDATA%\StitchVue\`.
+StitchVue combines a virtualized gallery, background thumbnail generation, an on-disk cache, favorites, a local Deleted folder, and an integrated viewer. Browsing does not move your photos. Favorites and deletion are explicit file operations inside the opened photo folder; the app's SQLite database and generated cache are stored separately under `%LOCALAPPDATA%\StitchVue\`.
 
 ## Screenshots
 
-**Justified columns layout**
+**Columns layout**
 
 ![Columns layout](docs/screenshots/Columns.jpg)
 
@@ -37,7 +37,7 @@ These are the hard parts the UI alone does not show. Short walkthrough: [`docs/E
 
 | Challenge | Approach |
 |-----------|----------|
-| Scroll tens of thousands of tiles without freezing the UI | Virtualized justified grid; only the viewport (plus a small overscan) mounts DOM nodes |
+| Keep DOM work bounded while scrolling large folders | Virtualized gallery; only the viewport (plus a small overscan) mounts tiles |
 | Keep the UI responsive while decoding thumbnails | Rust background pipeline with prioritized workers; frontend batches `thumbnail-ready` updates |
 | Avoid wrong images after fast folder switches | Monotonic directory `session` on both sides; stale IPC events are dropped (`directorySession`) |
 | Survive reopen without re-decoding everything | SQLite-backed thumbnail cache keyed by path + size + mtime |
@@ -53,25 +53,32 @@ flowchart LR
 
 ## Features
 
-- **Browse** — open a folder and scroll large collections with virtualization and session-safe updates when you switch directories.
-- **Thumbnails** — background pipeline with prioritized decoding and SQLite-backed thumbnail cache on disk.
-- **Favorites** — copy selected images into a managed favorites area with optimistic UI and undo-friendly flows.
-- **Local trash** — move files to an app-managed trash instead of immediate permanent deletion (restore supported).
-- **Viewer** — open images from the grid in an integrated viewer.
+- **Browse** — navigate local folders in Mosaic, Grid, or Columns view; sort by filename or file modification date.
+- **Thumbnails** — generate previews in the background and reuse a disk cache indexed by SQLite.
+- **Image formats** — recognize common formats plus HEIC/HEIF, AVIF, and many RAW extensions; see the [format notes](./docs/USER_GUIDE.md#supported-files) for limits.
+- **Favorites** — copy selected images to a managed folder beside the originals. Removing a favorite copy does not provide an in-app Undo; recovery depends on the action taken, often through the Windows Recycle Bin.
+- **Deleted** — move images to a local service folder instead of permanently deleting them; restore them from the app.
+- **Viewer and settings** — view images, rotate their display, adjust cache settings, and choose from English, Russian, German, and Simplified Chinese.
 
 ## System requirements (Windows)
 
 - **OS:** Windows 10 or later (64-bit)
-- **Runtime:** [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (usually already installed on current Windows; the installer may bundle it if needed)
+- **Runtime:** [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). If it is missing, the default [Tauri Windows installer](https://v2.tauri.app/distribute/windows-installer/#webview2-installation-options) downloads its bootstrapper, which requires an internet connection.
 - **Architecture:** x64
 
 ## Install
 
-1. Open the latest release: [**v0.1.7**](https://github.com/PavelKull/StitchVue/releases/tag/v0.1.7) (or [Releases](https://github.com/PavelKull/StitchVue/releases)).
+1. Open the [latest release](https://github.com/PavelKull/StitchVue/releases/latest) (or browse [all releases](https://github.com/PavelKull/StitchVue/releases)).
 2. Download the **NSIS** setup executable (`.exe`).
 3. Run the installer and launch StitchVue from the Start menu.
 
-After a signed GitHub Release is published as **Latest** (with `latest.json` and `.sig`), the app can check for updates on launch and from **Settings → About → Check for updates**. Installation starts only after you click **Update**.
+The app checks published **Latest** releases for signed updates on launch and from **Settings → About → Check for updates**. Installation starts only after you click **Update**.
+
+## First steps
+
+1. Click **Open** to choose a photo folder, or drop a folder or supported image from Explorer onto the app. Subfolders are navigated separately; the gallery does not recursively combine all images below a folder.
+2. Select **Mosaic**, **Grid**, or **Columns** in the bottom bar. Use **Date** or **Name** to change the order.
+3. Select photos to add copies to **Favorites** or move originals to **Deleted**. See the [user guide](./docs/USER_GUIDE.md) before moving or removing files.
 
 ## Report bugs
 
@@ -80,9 +87,11 @@ After a signed GitHub Release is published as **Latest** (with `latest.json` and
 
 Please include Windows version, app version, and steps to reproduce when you can.
 
+For setup and recovery help, see [Support](./SUPPORT.md). For a private security report, see [Security](./SECURITY.md).
+
 Maintainer working journal (not a release QA checklist): [`docs/stabilization/BUGS.md`](./docs/stabilization/BUGS.md).
 
-## App data (not your photos)
+## Where files are stored
 
 StitchVue keeps cache and databases under:
 
@@ -90,26 +99,30 @@ StitchVue keeps cache and databases under:
 %LOCALAPPDATA%\StitchVue\
 ```
 
-Typical contents include the thumbnail cache and `stitchvue.db` (library paths, cache index, and related metadata). **User photo files are not stored here** unless you explicitly use favorites or local trash features that copy or move files within your library layout.
+This folder holds the thumbnail cache and `stitchvue.db` (library paths, cache index, and related metadata). UI preferences are saved locally by the embedded webview. Photo files remain in the library during browsing. **Favorites copies and Deleted files are placed in service folders inside the opened photo folder**, not in the cache directory. See [file locations and recovery](./docs/USER_GUIDE.md#favorites-deleted-and-file-locations).
 
 ## Run (development)
 
 ```text
-npm install
+npm ci
 npm run tauri dev
 ```
 
-The first launch compiles Rust and can take several minutes. Checks used in CI: `npm run typecheck`, `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml --locked`.
+Install the [Windows development prerequisites](./docs/DEVELOPMENT.md#prerequisites) first. The first launch compiles Rust and can take several minutes. Checks used in CI: `npm run typecheck`, `npm run i18n-check`, `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml --locked`.
 
 ## Documentation
 
 | Doc | Purpose |
 |-----|---------|
+| [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md) | First use, formats, file locations, recovery, and troubleshooting |
 | [`docs/ENGINEERING.md`](./docs/ENGINEERING.md) | Portfolio-oriented case study (problems → decisions → how to verify) |
 | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Module map and data flows |
 | [`docs/INVARIANTS.md`](./docs/INVARIANTS.md) | Business invariants |
 | [`docs/IPC.md`](./docs/IPC.md) | Tauri commands and events |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Scripts, layout, tests |
+| [`docs/INDEX.md`](./docs/INDEX.md) | Current guides, references, and historical reports |
+
+Contributions: [`CONTRIBUTING.md`](./CONTRIBUTING.md). Support: [`SUPPORT.md`](./SUPPORT.md). Security reports: [`SECURITY.md`](./SECURITY.md).
 
 ## License
 
@@ -117,4 +130,4 @@ MIT — see [`LICENSE`](./LICENSE).
 
 ## Releases (maintainers)
 
-Closed testing and public release steps: [`docs/release/RELEASING.md`](./docs/release/RELEASING.md). Tag pushes (`v*`) run the [release workflow](./.github/workflows/release.yml); every PR/push to `main` runs [CI](./.github/workflows/ci.yml).
+Current maintainer procedure: [`docs/release/RELEASING.md`](./docs/release/RELEASING.md). Tag pushes (`v*`) run the [release workflow](./.github/workflows/release.yml), which creates a draft for review; every PR/push to `main` runs [CI](./.github/workflows/ci.yml).

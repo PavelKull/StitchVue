@@ -11,22 +11,22 @@ Git: work only in `C:\Users\Pavel\Desktop\ImageGrid` on an ordinary task branch 
 
 ## Scope limits
 
-- Source of truth order: `документация-проекта/PROJECT_SPEC.md` → `документация-проекта/ARCHITECTURE.md` / ADR → `документация-проекта/TODO.md` → skills → rules. Never silently override a higher level; name the conflict instead
-- Do not implement post-MVP functionality (§16.4, §18, §31) because a library makes it easy
+- Use the user's requested behavior and the matching feature spec under `specs/`. Check relevant boundaries in `docs/ARCHITECTURE.md`, `docs/IPC.md`, and `docs/INVARIANTS.md`. Surface conflicting requirements before implementation.
+- Keep the change within the requested feature scope.
 - No abstraction "for later": no generic repository, service layer, event bus, plugin system, universal image pipeline, queue framework, `BaseManager` / `BaseService`, or universal React wrappers. Concrete implementation first; abstract only after real repetition
 - A spec performance target is not automatically an acceptance test for this task. A benchmark blocks only when its stage is implemented, a reproducible benchmark exists, and the spec requires that number for this path
 
 ## Workflow
 
-1. Read the matching section of `документация-проекта/PROJECT_SPEC.md` only. Read the full spec when starting a new stage or changing architecture.
-2. Read `документация-проекта/TODO.md` if it exists. Search the repo for the symbol, filename, and existing call sites before opening files.
-3. List the minimum files. Rust owns filesystem, scan, metadata, decode, thumbnails, cache, SQLite, and background jobs. React renders.
+1. For a Spec Kit feature, read the matching section of its `spec.md` and the relevant item in `tasks.md` when present. For a standalone change, use the requested acceptance criteria.
+2. Search the repo for the symbol, filename, and existing call sites before opening files.
+3. For application source, contract, or user-data changes, follow constitution Principle IV and the approved sealed TASK in `docs/refactoring/TASK_HANDOFF.md`. A Spec Kit slice goes through `speckit-implement`. List the minimum files. Rust owns filesystem, scan, metadata, decode, thumbnails, cache, SQLite, and background jobs. React renders.
 4. If the work is non-trivial, follow `dependency-evaluator` before new code or installs.
 5. Write a short plan: behavior, files, dependency decision. Do not write an essay.
 6. Implement the smallest version that completes the slice: command → bridge → minimal UI → check. Gallery must not load original images. New or changed code comments — Russian only (`.cursor/rules/code-comments.mdc`).
 7. Run the checks that exist. If `package.json` or `src-tauri/Cargo.toml` is missing, say so. Do not invent a test framework inside the feature.
 8. Review `git diff`. Revert accidental edits.
-9. Update `документация-проекта/TODO.md` if it exists: Done, Current, Next, Last verified.
+9. When implementing a tracked Spec Kit task, mark its entry in the feature's `tasks.md` complete after verification.
 
 ## Checks
 

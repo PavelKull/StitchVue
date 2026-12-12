@@ -2,8 +2,8 @@
 
 **Дата:** 2026-10-16  
 **Область:** `src-tauri/src/` (40 файлов `.rs`, read-only)  
-**Стандарт:** [`.cursor/rules/rust-backend-architecture.mdc`](../../.cursor/rules/rust-backend-architecture.mdc)  
-**Канон IPC:** [`docs/IPC.md`](../IPC.md) (сверка с кодом — см. §4)
+**Стандарт:** [`.cursor/rules/rust-backend-architecture.mdc`](../../../.cursor/rules/rust-backend-architecture.mdc)  
+**Канон IPC:** [`docs/IPC.md`](../../IPC.md) (сверка с кодом — см. §4)
 
 Production-код, пути модулей и Git-история **не изменялись** при подготовке отчёта.
 
@@ -13,9 +13,9 @@ Production-код, пути модулей и Git-история **не изме
 
 | Агент | Роль в аудите | ID сессии | Результат |
 |-------|----------------|-----------|-----------|
-| **architecture-coordinator** | Карта доменов, IPC-матрица, границы React↔Tauri, high-level roadmap | [06f39e3e-341b-4581-8b7a-13100c707531](06f39e3e-341b-4581-8b7a-13100c707531) | Согласован с проверкой по `lib.rs`, `commands/mod.rs` |
-| **backend-decomposition** | God-modules, feature-first target layout, таблица перемещений, 6 этапов | [61bc17d5-6c16-4a43-9351-7b0a303825fd](61bc17d5-6c16-4a43-9351-7b0a303825fd) | Уточнены LOC и пути |
-| **code-auditor** | Findings P0–P3, FS↔SQLite, session/generation | [3263dbbe-d662-4311-bc29-692023a4b09d](3263dbbe-d662-4311-bc29-692023a4b09d) | C1/C2 подтверждены чтением `pipeline/mod.rs`, `reconcile.rs` |
+| **architecture-coordinator** | Карта доменов, IPC-матрица, границы React↔Tauri, high-level roadmap | `06f39e3e-341b-4581-8b7a-13100c707531` | Согласован с проверкой по `lib.rs`, `commands/mod.rs` |
+| **backend-decomposition** | God-modules, feature-first target layout, таблица перемещений, 6 этапов | `61bc17d5-6c16-4a43-9351-7b0a303825fd` | Уточнены LOC и пути |
+| **code-auditor** | Findings P0–P3, FS↔SQLite, session/generation | `3263dbbe-d662-4311-bc29-692023a4b09d` | C1/C2 подтверждены чтением `pipeline/mod.rs`, `reconcile.rs` |
 | **Оркестратор (текущая сессия)** | Сверка evidence, объединение, запись отчёта | — | Line counts, grep по событиям/зависимостям |
 
 ---
@@ -320,7 +320,7 @@ src-tauri/src/
 
 **Вывод:** **координация через umbrella — да; единый sealed TASK на весь рефакторинг — нет.**
 
-Причины (см. [`TASK_HANDOFF.md`](TASK_HANDOFF.md)):
+Причины (см. [`TASK_HANDOFF.md`](../TASK_HANDOFF.md)):
 
 1. После `--seal` нельзя менять §2–§4; umbrella с десятками `allowed_paths` и разным риском быстро устаревает.
 2. **High** этапы (R5–R7, FIX-C1C2) требуют отдельного auditor/guardian/smoke цикла.
@@ -372,4 +372,4 @@ src-tauri/src/
 
 ---
 
-*Конец отчёта. Следующий шаг — создать `docs/refactoring/tasks/TASK-RUST-R1.md` (или FIX-C1C2) по [`TASK_TEMPLATE.md`](TASK_TEMPLATE.md) с узким scope.*
+*Конец отчёта. Следующий шаг — создать `docs/refactoring/tasks/TASK-RUST-R1.md` (или FIX-C1C2) по [`TASK_TEMPLATE.md`](../TASK_TEMPLATE.md) с узким scope.*

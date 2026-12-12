@@ -8,6 +8,20 @@
 
 **Organization**: User stories US1–US15. Spec-Kit tasks do **not** authorize source edits — each package still needs `docs/refactoring/tasks/*.md` + `--seal` before Write.
 
+## Execution evidence
+
+| IDs | Record | Recorded outcome |
+|---|---|---|
+| T001–T005 | Planning entries in this ledger | Checked as setup and scope decisions. |
+| T006–T008 | [отчёт 003-C001-empty](../../docs/refactoring/tasks/TASK-2026-003-C001-empty.md) | Guardian PASS for empty states. |
+| T009 | [отчёт 003-B010-settings-height](../../docs/refactoring/tasks/TASK-2026-003-B010-settings-height.md) | Review recorded; manual language switching unverified. |
+| T010–T011 | [отчёт 003-C004-support](../../docs/refactoring/tasks/TASK-2026-003-C004-support.md) | i18n and typecheck passed; owner smoke outstanding. |
+| T012–T014 | [отчёт 003-B001-scroll-end](../../docs/refactoring/tasks/TASK-2026-003-B001-scroll-end.md) | Six focused checks passed; owner smoke outstanding. |
+| T015–T017 | B-003 | Marked implemented in this ledger. The proposed B-003 TASK listed below has no matching file in the task directory; acceptance evidence is outstanding. |
+| T018–T020 | [Mass unfavorite report](../../docs/stabilization/MASS_UNFAVORITE_FLICKER_FIX_REPORT.md) | Related stabilization report; the proposed C-005 TASK listed below has no matching file. Package acceptance remains unconfirmed. |
+
+[Manual smoke checklist](../../docs/stabilization/SMOKE_003.md). A checked implementation item alone does not close a manual acceptance scenario.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: parallelizable (different files, no incomplete deps)

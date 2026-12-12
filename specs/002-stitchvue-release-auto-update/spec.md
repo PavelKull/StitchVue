@@ -6,7 +6,7 @@
 
 **Created**: 2026-10-17
 
-**Status**: Draft — [`plan.md`](./plan.md) ready; implementation **not** started
+**Status**: Historical release plan. The [release guide](../../docs/release/RELEASING.md) records publication of v0.1.7 and describes the signed installer and update artifacts. The feature directory has no implementation ledger. End-to-end acceptance of the update from a previous version, including user consent, file-operation safety and data preservation, has no recorded verdict here.
 
 **Input**: Первая публичная публикация StitchVue на GitHub с CI/CD, подписанными GitHub Releases и in-app Tauri Updater (Windows NSIS).
 
