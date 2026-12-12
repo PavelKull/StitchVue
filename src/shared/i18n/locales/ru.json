@@ -112,6 +112,7 @@
     "tileFallbackFormat": "Изображение",
     "scrollbarAria": "Прокрутка фотографий",
     "scrollToBottomAria": "В конец папки",
+    "folderShortcutUnavailable": "Эта папка недоступна",
     "scrollToTopAria": "В начало папки",
     "selectFileAria": "Выделить {{name}}",
     "deselectFileAria": "Снять выделение с {{name}}",

@@ -91,9 +91,9 @@ description: "Task list for gallery evolution"
 **Independent Test**: Mark folders favorite, open the drive-level screen, open a shortcut, and open one whose path is gone.
 
 - [ ] T019 [US4] Seal a task file under `docs/refactoring/tasks/` for drive-level shortcuts only
-- [ ] T020 [US4] Show existing folder favorites from `src/widgets/folder-sidebar/FolderSidebar.tsx` on the drive-level folder list in `src/pages/gallery/GalleryPage.tsx` and `src/widgets/folder-tile/FolderViewTile.tsx`, using path identity from `src/features/favorites/lib/favoritesFolderVisibility.ts` rules for one tile per path
-- [ ] T021 [US4] Render a missing, renamed, or disconnected shortcut as unavailable in that same drive-level list, without creating a directory
-- [ ] T022 [P] [US4] Add a fixture test beside `src/features/folder/lib/folderOrder.test.ts` or `src/features/favorites/lib/favoritesFolderVisibility.ts` that one path with different slashes appears once and a missing path stays unavailable
+- [x] T020 [US4] Show existing folder favorites from `src/widgets/folder-sidebar/FolderSidebar.tsx` on the drive-level folder list in `src/pages/gallery/GalleryPage.tsx` and `src/widgets/folder-tile/FolderViewTile.tsx`, using path identity for one tile per path. Evidence: `driveLevelFolders` test, one slash-variant path.
+- [x] T021 [US4] Render a missing, renamed, or disconnected shortcut as unavailable in that same drive-level list, without creating a directory. A failed `list_subfolders` marks the tile and does not call open.
+- [x] T022 [P] [US4] Add a fixture test in `src/features/folder/lib/driveLevelFolders.test.ts` that one path with different slashes appears once and a missing path stays unavailable. Evidence: 2 passed.
 
 **Checkpoint**: Shortcuts are visible where drives are visible, including when the left block is hidden. Commit this slice on its own.
 

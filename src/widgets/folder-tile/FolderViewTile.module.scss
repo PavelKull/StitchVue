@@ -29,6 +29,16 @@
         opacity: 0;
         pointer-events: none;
     }
+
+    &[data-unavailable='true'] {
+        opacity: 0.45;
+        cursor: default;
+
+        &:hover {
+            border-color: transparent;
+            background: transparent;
+        }
+    }
 }
 
 .tileService {

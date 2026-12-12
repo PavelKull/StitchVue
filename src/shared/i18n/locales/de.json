@@ -112,6 +112,7 @@
     "tileFallbackFormat": "Bild",
     "scrollbarAria": "Fotogalerie scrollen",
     "scrollToBottomAria": "Zum Ende des Ordners",
+    "folderShortcutUnavailable": "Dieser Ordner ist nicht verfügbar",
     "scrollToTopAria": "Zum Anfang des Ordners",
     "selectFileAria": "{{name}} auswählen",
     "deselectFileAria": "Auswahl von {{name}} aufheben",

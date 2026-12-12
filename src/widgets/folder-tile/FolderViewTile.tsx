@@ -12,6 +12,7 @@ type FolderViewTileProps = {
   entering?: boolean;
   exiting?: boolean;
   pendingCreate?: boolean;
+  unavailable?: boolean;
   onOpen: (path: string) => void;
   onContextMenu?: (event: MouseEvent, folder: FolderShortcut) => void;
   onPointerEnter?: () => void;
@@ -29,18 +30,21 @@ export function FolderViewTile({
   entering = false,
   exiting = false,
   pendingCreate = false,
+  unavailable = false,
   onOpen,
   onContextMenu,
   onPointerEnter,
   onPointerLeave,
   children,
 }: FolderViewTileProps) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [truncated, setTruncated] = useState(false);
-  const hint = serviceFolderHint(folder.serviceRole);
+  const hint = unavailable
+    ? t("gallery.folderShortcutUnavailable")
+    : serviceFolderHint(folder.serviceRole);
   const displayName = folderDisplayName(folder);
-  const tipEnabled = Boolean(hint) || truncated;
+  const tipEnabled = unavailable || Boolean(hint) || truncated;
   const serviceTile = folder.serviceRole === "favorites" || folder.serviceRole === "trash";
 
   useLayoutEffect(() => {
@@ -71,8 +75,10 @@ export function FolderViewTile({
         data-enter={entering ? "true" : undefined}
         data-exit={exiting ? "true" : undefined}
         data-pending-create={pendingCreate ? "true" : undefined}
+        data-unavailable={unavailable ? "true" : undefined}
+        aria-disabled={unavailable || undefined}
         onClick={() => {
-          if (pendingCreate) {
+          if (pendingCreate || unavailable) {
             return;
           }
           onOpen(folder.path);

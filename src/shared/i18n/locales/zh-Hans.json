@@ -112,6 +112,7 @@
     "tileFallbackFormat": "图像",
     "scrollbarAria": "滚动照片列表",
     "scrollToBottomAria": "滚动到文件夹末尾",
+    "folderShortcutUnavailable": "此文件夹不可用",
     "scrollToTopAria": "滚动到文件夹开头",
     "selectFileAria": "选择 {{name}}",
     "deselectFileAria": "取消选择 {{name}}",

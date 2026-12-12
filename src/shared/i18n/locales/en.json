@@ -112,6 +112,7 @@
     "tileFallbackFormat": "Image",
     "scrollbarAria": "Photo gallery scrollbar",
     "scrollToBottomAria": "Go to end of folder",
+    "folderShortcutUnavailable": "This folder is unavailable",
     "scrollToTopAria": "Go to start of folder",
     "selectFileAria": "Select {{name}}",
     "deselectFileAria": "Deselect {{name}}",

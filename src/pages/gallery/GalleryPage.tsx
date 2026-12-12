@@ -272,6 +272,7 @@ import { FavoriteTrashUnfavoriteDialog } from '../../widgets/favorites-trash-unf
 import { FavoriteMissingOriginDialog } from '../../widgets/favorites-missing-origin-dialog/ui/FavoriteMissingOriginDialog';
 import selectionActionsStyles from '../../widgets/selection-actions/SelectionActions.module.scss';
 import { FolderSidebar } from '../../widgets/folder-sidebar/FolderSidebar';
+import { driveLevelFolders } from '../../features/folder/lib/driveLevelFolders';
 import { orderFoldersForDisplay } from '../../features/folder/lib/folderOrder';
 import { insertServiceFolder } from '../../features/folder/lib/insertServiceFolder';
 import {
@@ -464,6 +465,61 @@ export function GalleryPage() {
     const [folderEnteringKey, setFolderEnteringKey] = useState<string | null>(
         null,
     );
+    const [homeFavoriteShortcuts, setHomeFavoriteShortcuts] = useState<
+        FolderShortcut[]
+    >([]);
+    const [unavailableFavoriteKeys, setUnavailableFavoriteKeys] = useState<
+        ReadonlySet<string>
+    >(() => new Set());
+    useEffect(() => {
+        if (view.path) {
+            return;
+        }
+        let cancelled = false;
+        void invoke<FolderShortcut[]>('favorite_folders')
+            .then((folders) => {
+                if (!cancelled) {
+                    setHomeFavoriteShortcuts(folders);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setHomeFavoriteShortcuts([]);
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [view.path]);
+    useEffect(() => {
+        if (view.path || homeFavoriteShortcuts.length === 0) {
+            setUnavailableFavoriteKeys((current) =>
+                current.size === 0 ? current : new Set(),
+            );
+            return;
+        }
+        let cancelled = false;
+        void Promise.all(
+            homeFavoriteShortcuts.map(async (folder) => {
+                try {
+                    await invoke('list_subfolders', { path: folder.path });
+                    return null;
+                } catch {
+                    return pathKey(folder.path);
+                }
+            }),
+        ).then((keys) => {
+            if (cancelled) {
+                return;
+            }
+            setUnavailableFavoriteKeys(
+                new Set(keys.filter((key): key is string => key !== null)),
+            );
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [view.path, homeFavoriteShortcuts]);
     const folderCollapseTimerRef = useRef(0);
     const folderEnterTimerRef = useRef(0);
     const folderGridRef = useRef<HTMLDivElement | null>(null);
@@ -1628,7 +1684,11 @@ export function GalleryPage() {
     const albumFolderTiles = useMemo(() => {
         const directory = view.path;
         if (!directory) {
-            return orderFoldersForDisplay(view.folders);
+            return driveLevelFolders({
+                drives: orderFoldersForDisplay(view.folders),
+                favorites: homeFavoriteShortcuts,
+                unavailableKeys: unavailableFavoriteKeys,
+            });
         }
         if (view.serviceRole) {
             return orderFoldersForDisplay(view.folders).filter(
@@ -1657,6 +1717,8 @@ export function GalleryPage() {
         view.folders,
         view.path,
         view.serviceRole,
+        homeFavoriteShortcuts,
+        unavailableFavoriteKeys,
         optimisticHiddenFolderKeys,
         favoritesFolderPendingCreate,
         favoriteAddQueueRevision,
@@ -5636,6 +5698,10 @@ export function GalleryPage() {
                         key={pathKey(folder.path)}
                         folder={folder}
                         tipClassName={styles.folderTip}
+                        unavailable={
+                            'unavailable' in folder &&
+                            folder.unavailable === true
+                        }
                         pendingCreate={
                             view.path
                                 ? favoritesFolderTileIsPendingCreate(
@@ -5983,6 +6049,7 @@ export function GalleryPage() {
                 }
                 onFolderContextMenu={folderContext.openFolderContextMenu}
                 hiddenFolderPathKeys={optimisticHiddenFolderKeys}
+                onFavoritesChange={setHomeFavoriteShortcuts}
             />
             ) : null}
 
