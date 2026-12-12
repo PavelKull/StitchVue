@@ -62,11 +62,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: calc(32px * var(--pg-ui-scale));
-    height: calc(32px * var(--pg-ui-scale));
-    padding: 0;
-    border: 0;
-    border-radius: var(--pg-radius-control);
+    box-sizing: border-box;
+    width: calc(40px * var(--pg-ui-scale));
+    height: calc(40px * var(--pg-ui-scale));
+    padding: calc(7px * var(--pg-ui-scale));
+    border: 1px solid transparent;
+    border-radius: calc(10px * var(--pg-ui-scale));
     background: transparent;
     color: var(--pg-text-secondary);
     cursor: pointer;
@@ -91,14 +92,19 @@
     background: transparent;
 }
 
+.star:hover,
+.starOn:hover {
+    border-color: var(--pg-border-hover);
+}
+
 .starOn {
     opacity: 0;
 }
 
 .starGlyph,
 .starGlyphOn {
-    width: calc(20px * var(--pg-ui-scale));
-    height: calc(20px * var(--pg-ui-scale));
+    width: calc(24px * var(--pg-ui-scale));
+    height: calc(24px * var(--pg-ui-scale));
 }
 
 .starGlyphOn {
