@@ -88,11 +88,23 @@ The page remains a composer and can stay above 800 lines until a later wave. Sid
 
 ## 8. Full-screen close
 
-**Decision:** This wave writes a recommendation and does not change close behavior. The note must cover a visible close mark, a hint that pressing the photo closes it, and at least one further familiar pattern. Each pattern must say what happens for a zoomed or dragged photo, the first and last photo, touch without hover, a light and a dark photo, and an open dialog.
+**Decision:** Do not change close behavior in this wave. When the owner later picks a control, use one pattern: a small close mark in the corner that appears together with the top chrome, plus the existing press-on-the-photo close. The mark is the obvious control. Pressing the photo stays as the fast gesture. Do not add a second, always-visible caption.
 
-**Rationale:** The owner asked for the research before any control. Current click zones already differ for edges and center. The gap is that this is not obvious.
+**Why this pattern:** People already expect a corner mark in viewers. A hint that says “press the picture to close” teaches the fast gesture once, then gets out of the way. Side arrows stay for previous and next.
 
-**Alternatives considered:** Implement a close mark in this wave. Rejected until the owner picks a pattern.
+**What each case does under this pattern:**
+
+- Zoomed or dragged photo: dragging moves the photo and does not close it. A short press on the photo closes it only when the finger or cursor did not drag. The corner mark always closes.
+- First and last photo: the empty side does not become a close zone. Previous and next stay on the sides that have another photo. Close stays on the mark, or on a short press in the middle of the photo.
+- Touch, no hover: the corner mark is visible without a hover. A tap on the photo closes it. A swipe still moves to the next or previous photo.
+- Light and dark photos: the mark sits on a small dark scrim, so a white glyph stays visible on a bright picture and on a dark one.
+- Another dialog is open: presses on the photo and on the mark do not close the photo. The dialog takes the press.
+
+**Alternatives considered:**
+
+- Only a hint, no mark. Rejected: the hint is easy to miss, and touch has no hover.
+- Only the mark, remove press-to-close. Rejected: the fast gesture is already there and should stay.
+- Implement the mark in this wave. Rejected until the owner picks the pattern.
 
 ## 9. Update and publication
 

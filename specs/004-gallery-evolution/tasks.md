@@ -133,7 +133,7 @@ description: "Task list for gallery evolution"
 
 **Independent Test**: The note answers a visible close mark, a hint that pressing the photo closes it, and one further pattern, each for zoom or drag, first and last photo, touch, light and dark photos, and an open dialog.
 
-- [ ] T029 [US7] Write the recommendation in `specs/004-gallery-evolution/research.md` section 8. Do not edit `src/widgets/image-viewer/ImageViewer.tsx`
+- [x] T029 [US7] Write the recommendation in `specs/004-gallery-evolution/research.md` section 8. Do not edit `src/widgets/image-viewer/ImageViewer.tsx`. Recommendation: corner mark with the existing press-on-photo close. No viewer code change.
 
 **Checkpoint**: Recommendation is reviewable. Viewer behavior is unchanged.
 
