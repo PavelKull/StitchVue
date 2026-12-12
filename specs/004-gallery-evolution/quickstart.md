@@ -53,7 +53,7 @@ Use a fixture folder of about twenty photos, then, separately, a folder of about
 
 ## 5. Diagnosis of a large folder (no code change)
 
-Recorded 2026-12-12 in `research.md` section 5. Debug build, fixture created by the test, OS cache warm, user library not used. Listing of about 2000 files was under 90 ms. Sequential header reads of 2001 small JPEGs were about 1.05 s. The first 24 previews of a 1920×1080 JPEG were about 0.49 s. Sort and layout were tens of milliseconds or less. A cold open of large photos on the 2 TB disk was not measured. Do not change the thumbnail scheduler from this note alone.
+Later speed checks use `E:\Последнее на разбор\DJI_002` and only read it. Nothing in that folder is created, renamed, or deleted. Before each repeat, clear the app thumbnail and size cache for that folder and drop the system file cache, so the open is a first open again. Recorded numbers are in `research.md` section 5. Do not change the thumbnail scheduler from this note alone.
 
 ## 6. Update
 

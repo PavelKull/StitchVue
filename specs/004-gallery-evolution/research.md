@@ -56,6 +56,8 @@ Date: 2026-12-12. Measurements of a 2000-photo folder were not run. Durations be
 
 C: is the volume that holds `%TEMP%` and its size matches the 512 GB SSD. E: together with F: matches the 2 TB disk. The bus type was not queried. These fixture numbers do not authorize a scheduler or schema change.
 
+**Standing rule for later speed checks.** Measure `E:\Последнее на разбор\DJI_002` by reading it only. Do not create, rename, or delete anything in that folder, including its child folder. Before every repeat, clear the app thumbnail and size rows for that folder (thumbnail files only under `%LOCALAPPDATA%\StitchVue\cache`) and drop the system file cache, so the folder is opened as a first open. Favorites, trash, and the photos themselves stay untouched.
+
 **Read-only open of `E:\Последнее на разбор\DJI_002` (2026-12-12).** The folder was not modified. Direct children: 570 JPEG (about 3.3 GB, roughly 3–11 MB each), 424 other files, one child folder. The child folder was not opened. Debug `cargo test`, `bench_open_readonly_dir`. Listing and headers use the app's own functions. The first 24 previews are an in-memory decode with 4 workers, not the thumbnail scheduler, so I9 stays UNVERIFIED.
 
 | Stage | Cold | Warm |
@@ -65,6 +67,8 @@ C: is the volume that holds `%TEMP%` and its size matches the 512 GB SSD. E: tog
 | First 24 previews, tiers 512 and 256, 0 failures | 1644.96 ms | 1312.63 ms |
 
 The header pass drops from about 11.7 s to about 0.06 s once the bytes are cached, so that wait is the disk. Listing and the first screen of previews are much smaller. No scheduler or schema change follows from this.
+
+A later repeat cleared the app cache for this folder only: 898 thumbnail rows and files under the app cache, 574 size rows. The photo folder stayed at 994 files and one child folder. Windows refused to drop its file cache (`0xC0000061`, privilege not held), so that repeat still read warm file bytes: listing 17.75 ms, headers 59.87 ms, first 24 previews 1281.21 ms. Those numbers are not a first open from disk. The cold disk times remain the first read-only pass above.
 
 **Rationale:** Stages and where they live:
 

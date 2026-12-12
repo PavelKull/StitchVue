@@ -388,6 +388,205 @@ fn bench_open_2000_tiny() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+fn normalized_key(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
+    text.trim_end_matches('\\').to_ascii_lowercase()
+}
+
+fn source_in_folder(source: &str, folder_key: &str) -> bool {
+    let key = normalized_key(Path::new(source));
+    key == folder_key || key.starts_with(&format!("{folder_key}\\"))
+}
+
+fn path_is_inside(child: &Path, parent: &Path) -> bool {
+    let child_key = normalized_key(child);
+    let parent_key = normalized_key(parent);
+    child_key == parent_key || child_key.starts_with(&format!("{parent_key}\\"))
+}
+
+/// Сбрасывает кэш миниатюр и размеров только для этой папки.
+/// Файлы удаляются лишь из каталога кэша приложения, не из папки с фотографиями.
+fn clear_app_cache_for_folder(folder: &Path) -> Result<(), String> {
+    let cache_root = crate::database::app_dir().join("cache");
+    let folder_key = normalized_key(folder);
+    let cache_key = normalized_key(&cache_root);
+    if path_is_inside(folder, &cache_root) || path_is_inside(&cache_root, folder) {
+        return Err("отказ: кэш приложения и папка замера пересекаются".to_string());
+    }
+    let db_path = crate::database::app_dir().join("stitchvue.db");
+    if !db_path.is_file() {
+        eprintln!("app database is absent; thumbnail cache was not cleared");
+        return Ok(());
+    }
+    let conn = rusqlite::Connection::open(&db_path).map_err(|err| err.to_string())?;
+    conn.busy_timeout(Duration::from_secs(2))
+        .map_err(|err| err.to_string())?;
+    let mut statement = conn
+        .prepare("SELECT source_path, thumbnail_path FROM thumbnail_cache")
+        .map_err(|err| err.to_string())?;
+    let thumbs = statement
+        .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))
+        .map_err(|err| err.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|err| err.to_string())?;
+    drop(statement);
+    let mut removed_files = 0usize;
+    let mut removed_thumbs = 0usize;
+    for (source, thumb) in thumbs {
+        if !source_in_folder(&source, &folder_key) {
+            continue;
+        }
+        let thumb_path = PathBuf::from(&thumb);
+        if path_is_inside(&thumb_path, &cache_root) {
+            if std::fs::remove_file(&thumb_path).is_ok() {
+                removed_files += 1;
+            }
+        } else {
+            eprintln!(
+                "skipped thumbnail outside the app cache: {}",
+                thumb_path.display()
+            );
+        }
+        conn.execute(
+            "DELETE FROM thumbnail_cache WHERE source_path = ?1 AND thumbnail_path = ?2",
+            rusqlite::params![source, thumb],
+        )
+        .map_err(|err| err.to_string())?;
+        removed_thumbs += 1;
+    }
+    let mut removed_meta = 0usize;
+    for table in ["image_meta", "decode_fail"] {
+        let mut statement = conn
+            .prepare(&format!("SELECT source_path FROM {table}"))
+            .map_err(|err| err.to_string())?;
+        let sources = statement
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(|err| err.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|err| err.to_string())?;
+        drop(statement);
+        for source in sources {
+            if !source_in_folder(&source, &folder_key) {
+                continue;
+            }
+            conn.execute(
+                &format!("DELETE FROM {table} WHERE source_path = ?1"),
+                rusqlite::params![source],
+            )
+            .map_err(|err| err.to_string())?;
+            removed_meta += 1;
+        }
+    }
+    eprintln!(
+        "cleared app cache for folder: thumbnail rows {removed_thumbs}, thumbnail files {removed_files}, meta rows {removed_meta}"
+    );
+    Ok(())
+}
+
+#[cfg(windows)]
+fn purge_os_file_cache() -> Result<(), String> {
+    use std::ffi::c_void;
+    #[repr(C)]
+    struct Luid {
+        low: u32,
+        high: i32,
+    }
+    #[repr(C)]
+    struct LuidAndAttributes {
+        luid: Luid,
+        attributes: u32,
+    }
+    #[repr(C)]
+    struct TokenPrivileges {
+        count: u32,
+        privileges: LuidAndAttributes,
+    }
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn OpenProcessToken(
+            process: *mut c_void,
+            access: u32,
+            token: *mut *mut c_void,
+        ) -> i32;
+        fn LookupPrivilegeValueW(system: *const u16, name: *const u16, luid: *mut Luid) -> i32;
+        fn AdjustTokenPrivileges(
+            token: *mut c_void,
+            disable: i32,
+            new_state: *const TokenPrivileges,
+            length: u32,
+            previous: *mut c_void,
+            return_length: *mut u32,
+        ) -> i32;
+        fn GetCurrentProcess() -> *mut c_void;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn NtSetSystemInformation(class: u32, info: *mut u32, length: u32) -> i32;
+    }
+    const TOKEN_ADJUST_PRIVILEGES: u32 = 0x0020;
+    const TOKEN_QUERY: u32 = 0x0008;
+    const SE_PRIVILEGE_ENABLED: u32 = 0x0002;
+    const SYSTEM_MEMORY_LIST_INFORMATION: u32 = 80;
+    const MEMORY_PURGE_STANDBY_LIST: u32 = 4;
+    unsafe {
+        let mut token = std::ptr::null_mut();
+        if OpenProcessToken(
+            GetCurrentProcess(),
+            TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
+            &mut token,
+        ) == 0
+        {
+            return Err("не удалось открыть токен процесса".to_string());
+        }
+        let name: Vec<u16> = "SeProfileSingleProcessPrivilege"
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        let mut luid = Luid { low: 0, high: 0 };
+        let looked = LookupPrivilegeValueW(std::ptr::null(), name.as_ptr(), &mut luid);
+        let privileges = TokenPrivileges {
+            count: 1,
+            privileges: LuidAndAttributes {
+                luid,
+                attributes: SE_PRIVILEGE_ENABLED,
+            },
+        };
+        let adjusted = if looked == 0 {
+            0
+        } else {
+            AdjustTokenPrivileges(
+                token,
+                0,
+                &privileges,
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        };
+        let _ = CloseHandle(token);
+        if looked == 0 || adjusted == 0 {
+            return Err("нет права очистить файловый кэш Windows".to_string());
+        }
+        let mut command = MEMORY_PURGE_STANDBY_LIST;
+        let status = NtSetSystemInformation(
+            SYSTEM_MEMORY_LIST_INFORMATION,
+            &mut command,
+            std::mem::size_of_val(&command) as u32,
+        );
+        if status != 0 {
+            return Err(format!("файловый кэш Windows не сброшен, статус {status:#x}"));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn purge_os_file_cache() -> Result<(), String> {
+    Err("сброс файлового кэша системы доступен только в Windows".to_string())
+}
+
 /// Только чтение каталога из `STITCHVUE_OPEN_DIR`. В эту папку ничего не пишется.
 #[test]
 #[ignore = "read-only open timing; set STITCHVUE_OPEN_DIR; never writes there"]
@@ -397,6 +596,14 @@ fn bench_open_readonly_dir() {
         return;
     };
     let root = PathBuf::from(dir);
+    match clear_app_cache_for_folder(&root) {
+        Ok(()) => {}
+        Err(err) => eprintln!("app cache clear: {err}"),
+    }
+    match purge_os_file_cache() {
+        Ok(()) => eprintln!("os file cache purged"),
+        Err(err) => eprintln!("os file cache: {err}"),
+    }
     crate::scanner::drop_listing_cache(&root);
     let start = Instant::now();
     let view = crate::scanner::list_directory(&root).expect("list directory");
@@ -406,13 +613,6 @@ fn bench_open_readonly_dir() {
         view.images.len(),
         view.folders.len(),
         view.unsupported_file_count
-    );
-    let start = Instant::now();
-    let warm = crate::scanner::list_directory(&root).expect("list directory again");
-    eprintln!(
-        "readonly list warm {:.2} ms, images {}",
-        start.elapsed().as_secs_f64() * 1000.0,
-        warm.images.len()
     );
 
     let start = Instant::now();
@@ -427,18 +627,6 @@ fn bench_open_readonly_dir() {
         start.elapsed().as_secs_f64() * 1000.0,
         view.images.len()
     );
-    let start = Instant::now();
-    let mut header_warm_failed = 0usize;
-    for image in &view.images {
-        if metadata::read_header(Path::new(&image.path)).is_err() {
-            header_warm_failed += 1;
-        }
-    }
-    eprintln!(
-        "readonly headers warm {:.2} ms, files {}, failed {header_warm_failed}",
-        start.elapsed().as_secs_f64() * 1000.0,
-        view.images.len()
-    );
 
     let first: Vec<PathBuf> = view
         .images
@@ -450,13 +638,6 @@ fn bench_open_readonly_dir() {
     let thumb_failed = results.iter().filter(|result| result.is_err()).count();
     eprintln!(
         "readonly first 24 thumbs cold {:.2} ms ({WORKERS} workers), files {}, failed {thumb_failed}",
-        elapsed.as_secs_f64() * 1000.0,
-        first.len()
-    );
-    let (elapsed, results) = parallel(&first, |path| generate(path).map(|tiers| tiers.len()));
-    let thumb_warm_failed = results.iter().filter(|result| result.is_err()).count();
-    eprintln!(
-        "readonly first 24 thumbs warm {:.2} ms ({WORKERS} workers), files {}, failed {thumb_warm_failed}",
         elapsed.as_secs_f64() * 1000.0,
         first.len()
     );
