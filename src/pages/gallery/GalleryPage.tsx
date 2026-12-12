@@ -5719,8 +5719,27 @@ export function GalleryPage() {
                                 view.path ?? '',
                                 folderIsFavorite,
                             )
-                                ? () =>
-                                      folderContext.toggleFolderFavorite(folder)
+                                ? () => {
+                                      const key = pathKey(folder.path);
+                                      setHomeFavoriteShortcuts((current) =>
+                                          folderIsFavorite
+                                              ? current.filter(
+                                                    (item) =>
+                                                        pathKey(item.path) !==
+                                                        key,
+                                                )
+                                              : current.some(
+                                                      (item) =>
+                                                          pathKey(item.path) ===
+                                                          key,
+                                                  )
+                                                ? current
+                                                : [...current, folder],
+                                      );
+                                      folderContext.toggleFolderFavorite(
+                                          folder,
+                                      );
+                                  }
                                 : undefined
                         }
                         pendingCreate={

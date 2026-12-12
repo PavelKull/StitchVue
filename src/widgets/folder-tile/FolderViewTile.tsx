@@ -45,6 +45,7 @@ export function FolderViewTile({
   const { i18n, t } = useTranslation();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [truncated, setTruncated] = useState(false);
+  const [hideStarUntilLeave, setHideStarUntilLeave] = useState(false);
   const hint = unavailable
     ? t("gallery.folderShortcutUnavailable")
     : serviceFolderHint(folder.serviceRole);
@@ -100,9 +101,12 @@ export function FolderViewTile({
         }}
         onContextMenu={(event) => onContextMenu?.(event, folder)}
         onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
+        onPointerLeave={() => {
+          setHideStarUntilLeave(false);
+          onPointerLeave?.();
+        }}
       >
-        {onToggleFavorite ? (
+        {onToggleFavorite && !hideStarUntilLeave ? (
           <button
             type="button"
             className={favorite ? styles.starOn : styles.star}
@@ -110,6 +114,9 @@ export function FolderViewTile({
             aria-pressed={favorite}
             onClick={(event) => {
               event.stopPropagation();
+              if (favorite) {
+                setHideStarUntilLeave(true);
+              }
               onToggleFavorite();
             }}
           >

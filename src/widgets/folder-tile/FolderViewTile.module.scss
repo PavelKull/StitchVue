@@ -78,9 +78,7 @@
 }
 
 .tile:hover .star,
-.tile:focus-within .star,
-.tile:hover .starOn,
-.tile:focus-within .starOn {
+.tile:focus-within .star {
     opacity: 1;
 }
 
@@ -97,8 +95,13 @@
     border-color: var(--pg-border-hover);
 }
 
+.star:hover svg path {
+    fill: var(--pg-accent);
+    stroke: var(--pg-accent);
+}
+
 .starOn {
-    opacity: 0;
+    opacity: 1;
 }
 
 .starGlyph,

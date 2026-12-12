@@ -79,7 +79,12 @@ export function useFolderContextMenu({
     void invoke("toggle_favorite", { path: folder.path, name: folder.name })
       .then(() => invoke<FolderShortcut[]>("favorite_folders"))
       .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
-      .catch(reportError);
+      .catch((error: unknown) => {
+        reportError(error);
+        void invoke<FolderShortcut[]>("favorite_folders")
+          .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
+          .catch(() => undefined);
+      });
   }, [reportError]);
 
   const openFolderContextMenu = useCallback(
