@@ -388,6 +388,80 @@ fn bench_open_2000_tiny() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Только чтение каталога из `STITCHVUE_OPEN_DIR`. В эту папку ничего не пишется.
+#[test]
+#[ignore = "read-only open timing; set STITCHVUE_OPEN_DIR; never writes there"]
+fn bench_open_readonly_dir() {
+    let Some(dir) = std::env::var_os("STITCHVUE_OPEN_DIR") else {
+        eprintln!("STITCHVUE_OPEN_DIR is unset; no folder was opened");
+        return;
+    };
+    let root = PathBuf::from(dir);
+    crate::scanner::drop_listing_cache(&root);
+    let start = Instant::now();
+    let view = crate::scanner::list_directory(&root).expect("list directory");
+    eprintln!(
+        "readonly list cold {:.2} ms, images {}, folders {}, other files {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        view.images.len(),
+        view.folders.len(),
+        view.unsupported_file_count
+    );
+    let start = Instant::now();
+    let warm = crate::scanner::list_directory(&root).expect("list directory again");
+    eprintln!(
+        "readonly list warm {:.2} ms, images {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        warm.images.len()
+    );
+
+    let start = Instant::now();
+    let mut header_failed = 0usize;
+    for image in &view.images {
+        if metadata::read_header(Path::new(&image.path)).is_err() {
+            header_failed += 1;
+        }
+    }
+    eprintln!(
+        "readonly headers cold {:.2} ms, files {}, failed {header_failed}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        view.images.len()
+    );
+    let start = Instant::now();
+    let mut header_warm_failed = 0usize;
+    for image in &view.images {
+        if metadata::read_header(Path::new(&image.path)).is_err() {
+            header_warm_failed += 1;
+        }
+    }
+    eprintln!(
+        "readonly headers warm {:.2} ms, files {}, failed {header_warm_failed}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        view.images.len()
+    );
+
+    let first: Vec<PathBuf> = view
+        .images
+        .iter()
+        .take(24)
+        .map(|image| PathBuf::from(&image.path))
+        .collect();
+    let (elapsed, results) = parallel(&first, |path| generate(path).map(|tiers| tiers.len()));
+    let thumb_failed = results.iter().filter(|result| result.is_err()).count();
+    eprintln!(
+        "readonly first 24 thumbs cold {:.2} ms ({WORKERS} workers), files {}, failed {thumb_failed}",
+        elapsed.as_secs_f64() * 1000.0,
+        first.len()
+    );
+    let (elapsed, results) = parallel(&first, |path| generate(path).map(|tiers| tiers.len()));
+    let thumb_warm_failed = results.iter().filter(|result| result.is_err()).count();
+    eprintln!(
+        "readonly first 24 thumbs warm {:.2} ms ({WORKERS} workers), files {}, failed {thumb_warm_failed}",
+        elapsed.as_secs_f64() * 1000.0,
+        first.len()
+    );
+}
+
 #[test]
 #[ignore = "format pipeline benchmark"]
 fn bench_formats() {

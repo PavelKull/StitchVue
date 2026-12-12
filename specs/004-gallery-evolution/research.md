@@ -54,7 +54,17 @@ Date: 2026-12-12. Measurements of a 2000-photo folder were not run. Durations be
 | First tiny previews | 24 of the 64×48 JPEGs, tiers 512 and 256, 4 workers | 11.39 ms, 0 failures. |
 | First HD previews | 24 copies of the 1920×1080 JPEG, tiers 512 and 256, 4 workers | 494.77 ms, 0 failures. One such file alone: 74.38 ms. |
 
-C: is the volume that holds `%TEMP%` and its size matches the 512 GB SSD. E: was used only for the one-byte listing; together with F: its size matches the 2 TB disk. The bus type was not queried. A cold read of real multi-megabyte photos from that 2 TB disk was not measured, so a long wait there can still be the disk. These numbers do not authorize a scheduler or schema change.
+C: is the volume that holds `%TEMP%` and its size matches the 512 GB SSD. E: together with F: matches the 2 TB disk. The bus type was not queried. These fixture numbers do not authorize a scheduler or schema change.
+
+**Read-only open of `E:\Последнее на разбор\DJI_002` (2026-12-12).** The folder was not modified. Direct children: 570 JPEG (about 3.3 GB, roughly 3–11 MB each), 424 other files, one child folder. The child folder was not opened. Debug `cargo test`, `bench_open_readonly_dir`. Listing and headers use the app's own functions. The first 24 previews are an in-memory decode with 4 workers, not the thumbnail scheduler, so I9 stays UNVERIFIED.
+
+| Stage | Cold | Warm |
+|-------|------|------|
+| Listing | 343.59 ms (570 images) | 2.56 ms |
+| Headers, sequential, 570 JPEG, 0 failures | 11671.87 ms | 57.58 ms |
+| First 24 previews, tiers 512 and 256, 0 failures | 1644.96 ms | 1312.63 ms |
+
+The header pass drops from about 11.7 s to about 0.06 s once the bytes are cached, so that wait is the disk. Listing and the first screen of previews are much smaller. No scheduler or schema change follows from this.
 
 **Rationale:** Stages and where they live:
 
