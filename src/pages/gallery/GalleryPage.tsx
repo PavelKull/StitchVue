@@ -473,9 +473,6 @@ export function GalleryPage() {
         ReadonlySet<string>
     >(() => new Set());
     useEffect(() => {
-        if (view.path) {
-            return;
-        }
         let cancelled = false;
         void invoke<FolderShortcut[]>('favorite_folders')
             .then((folders) => {
@@ -491,7 +488,14 @@ export function GalleryPage() {
         return () => {
             cancelled = true;
         };
-    }, [view.path]);
+    }, []);
+    const favoriteFolderKeys = useMemo(
+        () =>
+            new Set(
+                homeFavoriteShortcuts.map((folder) => pathKey(folder.path)),
+            ),
+        [homeFavoriteShortcuts],
+    );
     useEffect(() => {
         if (view.path || homeFavoriteShortcuts.length === 0) {
             setUnavailableFavoriteKeys((current) =>
@@ -5695,7 +5699,11 @@ export function GalleryPage() {
                 key={directoryKey ?? 'home'}
                 className={styles.folderGrid}
             >
-                {displayFolders.map((folder) => (
+                {displayFolders.map((folder) => {
+                    const folderIsFavorite =
+                        folder.favoriteShortcut === true ||
+                        favoriteFolderKeys.has(pathKey(folder.path));
+                    return (
                     <FolderViewTile
                         key={pathKey(folder.path)}
                         folder={folder}
@@ -5704,12 +5712,12 @@ export function GalleryPage() {
                             'unavailable' in folder &&
                             folder.unavailable === true
                         }
-                        favorite={folder.favoriteShortcut === true}
+                        favorite={folderIsFavorite}
                         onToggleFavorite={
                             homeFolderFavoriteAction(
                                 folder,
                                 view.path ?? '',
-                                folder.favoriteShortcut === true,
+                                folderIsFavorite,
                             )
                                 ? () =>
                                       folderContext.toggleFolderFavorite(folder)
@@ -5764,14 +5772,15 @@ export function GalleryPage() {
                         ) : (
                             <FolderIcon
                                 className={
-                                    folder.favoriteShortcut
+                                    folderIsFavorite
                                         ? `${styles.folderIcon} ${styles.folderIconFavorite}`
                                         : styles.folderIcon
                                 }
                             />
                         )}
                     </FolderViewTile>
-                ))}
+                    );
+                })}
             </div>
         );
     const photos =

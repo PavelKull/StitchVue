@@ -15,7 +15,7 @@ test("drive roots skip rename/delete IPC", () => {
 test("home screen folders can be added or removed from favorites", () => {
   assert.equal(homeFolderFavoriteAction({ path: "C:\\Photos", serviceRole: null, kind: "folder" }, "", false), "add");
   assert.equal(homeFolderFavoriteAction({ path: "C:\\Photos", serviceRole: null, kind: "folder" }, "", true), "remove");
-  assert.equal(homeFolderFavoriteAction({ path: "C:\\Photos", serviceRole: null, kind: "folder" }, "C:\\", false), null);
+  assert.equal(homeFolderFavoriteAction({ path: "C:\\Photos\\Album", serviceRole: null, kind: "folder" }, "C:\\Photos", false), "add");
   assert.equal(homeFolderFavoriteAction({ path: "C:\\", serviceRole: null, kind: "drive" }, "", false), null);
   assert.equal(homeFolderFavoriteAction({ path: "C:\\Fav", serviceRole: "favorites", kind: "folder" }, "", false), null);
 });

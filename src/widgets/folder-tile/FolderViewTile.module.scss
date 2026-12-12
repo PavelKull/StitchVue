@@ -62,8 +62,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: calc(22px * var(--pg-ui-scale));
-    height: calc(22px * var(--pg-ui-scale));
+    width: calc(32px * var(--pg-ui-scale));
+    height: calc(32px * var(--pg-ui-scale));
     padding: 0;
     border: 0;
     border-radius: var(--pg-radius-control);
@@ -88,8 +88,8 @@
 
 .starGlyph,
 .starGlyphOn {
-    width: calc(14px * var(--pg-ui-scale));
-    height: calc(14px * var(--pg-ui-scale));
+    width: calc(20px * var(--pg-ui-scale));
+    height: calc(20px * var(--pg-ui-scale));
 }
 
 .starGlyphOn {
