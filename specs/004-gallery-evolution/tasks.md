@@ -121,7 +121,7 @@ description: "Task list for gallery evolution"
 
 **Independent Test**: Cold and warm open of about 2000 fixture photos, with the times written down.
 
-- [ ] T028 [US6] Write the cold and warm timings into `specs/004-gallery-evolution/research.md` section 5. Use fixture photos only. Leave I9 UNVERIFIED unless the numbers show the wait is in the scheduler and the owner re-scopes the work
+- [x] T028 [US6] Write the cold and warm timings into `specs/004-gallery-evolution/research.md` section 5. Use fixture photos only. Leave I9 UNVERIFIED unless the numbers show the wait is in the scheduler and the owner re-scopes the work. Evidence: 2026-12-12 debug fixture run. Listing under 90 ms, sequential headers about 1.05 s, first 24 HD previews about 0.49 s. I9 stays UNVERIFIED. No scheduler change.
 
 **Checkpoint**: Diagnosis exists. No production code change in this phase.
 

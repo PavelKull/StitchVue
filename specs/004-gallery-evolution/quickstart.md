@@ -53,7 +53,7 @@ Use a fixture folder of about twenty photos, then, separately, a folder of about
 
 ## 5. Diagnosis of a large folder (no code change)
 
-Cold open and warm open of about two thousand fixture photos. Record, in writing, separate times for listing, first photos on screen, and first usable previews, and whether the disk or the app dominated. Do not change the thumbnail scheduler from this note alone.
+Recorded 2026-12-12 in `research.md` section 5. Debug build, fixture created by the test, OS cache warm, user library not used. Listing of about 2000 files was under 90 ms. Sequential header reads of 2001 small JPEGs were about 1.05 s. The first 24 previews of a 1920×1080 JPEG were about 0.49 s. Sort and layout were tens of milliseconds or less. A cold open of large photos on the 2 TB disk was not measured. Do not change the thumbnail scheduler from this note alone.
 
 ## 6. Update
 

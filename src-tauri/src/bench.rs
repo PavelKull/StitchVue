@@ -289,6 +289,106 @@ fn bench_jpeg_ab() {
 }
 
 #[test]
+#[ignore = "open diagnosis: 2000 tiny JPEGs plus one 1920x1080, not a user library"]
+fn bench_open_2000_tiny() {
+    let root = std::env::temp_dir().join(format!("stitchvue-open-2000-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let small = RgbImage::from_fn(64, 48, |x, y| image::Rgb([(x * 4) as u8, (y * 5) as u8, 40]));
+    let mut small_bytes = Vec::new();
+    JpegEncoder::new_with_quality(&mut small_bytes, 85)
+        .encode_image(&small)
+        .unwrap();
+    for index in 0..2_000 {
+        std::fs::write(root.join(format!("img-{index:04}.jpg")), &small_bytes).unwrap();
+    }
+    let large = RgbImage::from_fn(1920, 1080, |x, y| {
+        image::Rgb([
+            (x % 256) as u8,
+            (y % 256) as u8,
+            ((x + y) % 256) as u8,
+        ])
+    });
+    let mut large_bytes = Vec::new();
+    JpegEncoder::new_with_quality(&mut large_bytes, 85)
+        .encode_image(&large)
+        .unwrap();
+    let large_path = root.join("large-1920x1080.jpg");
+    std::fs::write(&large_path, &large_bytes).unwrap();
+
+    crate::scanner::drop_listing_cache(&root);
+    let start = Instant::now();
+    let view = crate::scanner::list_directory(&root).unwrap();
+    eprintln!(
+        "open list cold {:.2} ms, files {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        view.images.len()
+    );
+    let start = Instant::now();
+    let warm = crate::scanner::list_directory(&root).unwrap();
+    eprintln!(
+        "open list warm {:.2} ms, files {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        warm.images.len()
+    );
+
+    let start = Instant::now();
+    let mut header_failed = 0usize;
+    for image in &view.images {
+        if metadata::read_header(Path::new(&image.path)).is_err() {
+            header_failed += 1;
+        }
+    }
+    eprintln!(
+        "headers sequential {:.2} ms, files {}, failed {header_failed}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        view.images.len()
+    );
+
+    let first: Vec<PathBuf> = view
+        .images
+        .iter()
+        .filter(|image| !image.name.starts_with("large-"))
+        .take(24)
+        .map(|image| PathBuf::from(&image.path))
+        .collect();
+    let (elapsed, results) = parallel(&first, |path| generate(path).map(|tiers| tiers.len()));
+    let thumb_failed = results.iter().filter(|result| result.is_err()).count();
+    eprintln!(
+        "first 24 tiny thumbs {:.2} ms ({WORKERS} workers), failed {thumb_failed}",
+        elapsed.as_secs_f64() * 1000.0
+    );
+
+    let start = Instant::now();
+    let header = metadata::read_header(&large_path);
+    eprintln!(
+        "one 1920x1080 header {:.2} ms, ok {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        header.is_ok()
+    );
+    let start = Instant::now();
+    let thumb = generate(&large_path);
+    eprintln!(
+        "one 1920x1080 thumbs 512+256 {:.2} ms, ok {}",
+        start.elapsed().as_secs_f64() * 1000.0,
+        thumb.is_ok()
+    );
+    let mut large_paths = Vec::with_capacity(24);
+    for index in 0..24 {
+        let path = root.join(format!("screen-{index:02}.jpg"));
+        std::fs::write(&path, &large_bytes).unwrap();
+        large_paths.push(path);
+    }
+    let (elapsed, results) = parallel(&large_paths, |path| generate(path).map(|tiers| tiers.len()));
+    let screen_failed = results.iter().filter(|result| result.is_err()).count();
+    eprintln!(
+        "first 24 of 1920x1080 thumbs {:.2} ms ({WORKERS} workers), failed {screen_failed}",
+        elapsed.as_secs_f64() * 1000.0
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 #[ignore = "format pipeline benchmark"]
 fn bench_formats() {
     run_folder("synthetic JPEG 3000x2000", &synthetic_jpeg_dir());

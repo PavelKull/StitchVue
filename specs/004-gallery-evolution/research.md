@@ -40,9 +40,23 @@ Date: 2026-12-12. Measurements of a 2000-photo folder were not run. Durations be
 
 ## 5. Slow open of about 2000 photos
 
-**Decision:** This wave records a diagnosis before any required speed change. No thumbnail-scheduler rewrite and no SQLite schema change unless a later measurement shows the wait is there and the owner re-scopes the work. I9 stays UNVERIFIED.
+**Decision:** This wave records a diagnosis before any required speed change. No thumbnail-scheduler rewrite and no SQLite schema change. The clock below does not put the wait in the scheduler. I9 stays UNVERIFIED.
 
-**Rationale:** Likely stages, unverified by a clock:
+**Measurement (2026-12-12).** Debug `cargo test` build, the same class of build as `tauri dev`, not the release installer. CPU: AMD Ryzen 5 3600. The fixture was created in the test and read immediately, so the OS file cache was warm. The user photo library was not opened.
+
+| Stage | What was timed | Result |
+|-------|----------------|--------|
+| Listing, 2000 one-byte `.jpg` names | `a_validated_listing_hit_matches_the_cold_scan` | C: temp cold 59.62 ms, validated hit 4.57 ms. E: temp cold 48.30 ms, validated hit 4.20 ms. |
+| Listing, 2000 JPEG 64×48 plus one 1920×1080 | ignored `bench_open_2000_tiny` on C: temp | Cold 85.30 ms, warm memory hit 5.71 ms, 2001 files. |
+| Sort in the UI | `sortPhotos` on 2000 in-memory records, second call | Name 16.13 ms. Date 0.12 ms. |
+| Layout with known aspects | `layoutGallery`, 2000 aspects, second call | Grid 0.36 ms. Mosaic 8.28 ms. Columns 1.16 ms. |
+| Width and height | `metadata::read_header`, sequential, same 2001 JPEGs | 1051.96 ms, 0 failures. One 1920×1080 header alone: 0.09 ms. |
+| First tiny previews | 24 of the 64×48 JPEGs, tiers 512 and 256, 4 workers | 11.39 ms, 0 failures. |
+| First HD previews | 24 copies of the 1920×1080 JPEG, tiers 512 and 256, 4 workers | 494.77 ms, 0 failures. One such file alone: 74.38 ms. |
+
+C: is the volume that holds `%TEMP%` and its size matches the 512 GB SSD. E: was used only for the one-byte listing; together with F: its size matches the 2 TB disk. The bus type was not queried. A cold read of real multi-megabyte photos from that 2 TB disk was not measured, so a long wait there can still be the disk. These numbers do not authorize a scheduler or schema change.
+
+**Rationale:** Stages and where they live:
 
 | Stage | Where it lives | Notes |
 |-------|----------------|-------|
@@ -55,7 +69,7 @@ Date: 2026-12-12. Measurements of a 2000-photo folder were not run. Durations be
 
 A cold open and a warm open are both required. Leaving the folder must drop that session's results and must not leave the disk busy for the next folder (I1).
 
-**Alternatives considered:** Rewrite thumbnail priority now. Rejected until a measurement separates disk wait from app wait.
+**Alternatives considered:** Rewrite thumbnail priority now. Rejected. On the warm debug fixture the scheduler was not on the measured path, and a cold read of large photos on the 2 TB disk is still unmeasured.
 
 ## 6. Frontend split
 
