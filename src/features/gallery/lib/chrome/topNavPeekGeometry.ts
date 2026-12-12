@@ -67,10 +67,19 @@ export function topNavPeekShouldShow(
         const headerRect = folderHeader.getBoundingClientRect();
         const headerAtTop =
             headerRect.bottom > shellRect.top &&
-            headerRect.top < shellRect.top + Math.max(headerRect.height, 1);
+            headerRect.top < shellRect.bottom;
         if (headerAtTop) {
+            const tile =
+                typeof folderHeader.querySelector === "function"
+                    ? folderHeader.querySelector<HTMLElement>(
+                          "[data-folder-path]",
+                      )
+                    : null;
+            const rowTop =
+                tile?.getBoundingClientRect().top ??
+                headerRect.top + topNavPeekActivateDepthPx();
             const overFolders =
-                clientY >= headerRect.top &&
+                clientY >= rowTop &&
                 clientY <= headerRect.bottom &&
                 clientX >= headerRect.left &&
                 clientX <= headerRect.right;
@@ -78,12 +87,11 @@ export function topNavPeekShouldShow(
                 return false;
             }
             const aboveFolders =
-                clientY < headerRect.top &&
+                clientY < rowTop &&
                 clientY >= shellRect.top - windowFrameTopPx();
-            if (!aboveFolders) {
-                return false;
+            if (aboveFolders) {
+                aboveFolderRow = true;
             }
-            aboveFolderRow = true;
         }
     }
     const bandTop = shellRect.top - windowFrameTopPx();
