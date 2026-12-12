@@ -151,7 +151,7 @@ description: "Task list for gallery evolution"
 - [ ] T033 [P] [US8] Move star and add-queue coordination from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
 - [ ] T034 [P] [US8] Move mass-unfavorite dialogs from `src/pages/gallery/GalleryPage.tsx` into `src/features/favorites/model/`
 - [ ] T035 [P] [US8] Move file actions from `src/pages/gallery/GalleryPage.tsx` into `src/features/selection/model/`
-- [ ] T036 [P] [US8] Extract grid scroll and header effects from `src/widgets/gallery-grid/StitchVueGrid.tsx` into a neighboring hook
+- [x] T036 [P] [US8] Extract grid scroll and header effects from `src/widgets/gallery-grid/StitchVueGrid.tsx` into a neighboring hook. Evidence: `useStitchVueGridScroll` holds the header-height and scroll-compensation effects. Folder-change scroll reset and scroll restore stay in the component so their order among other effects does not change. `npm run typecheck` passed.
 - [x] T037 [P] [US8] Split mosaic and column publication in `src/widgets/gallery-grid/layout.ts` into sibling modules. Evidence: layout tests 67 passed. `decodeWindow` stays re-exported from `layout.ts`.
 
 **Checkpoint**: Each move is its own commit. `GalleryPage.tsx` may remain the composer above 800 lines. Sidebar helpers, settings panels, and the viewer wait for a later wave.
