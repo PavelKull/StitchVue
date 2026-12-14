@@ -20,8 +20,8 @@ test("one mosaic photo follows zoom when its full-width height already fits the 
   }
 });
 
-test("a few photos that cannot fill the width stay at the zoom height and stay centered", () => {
-  const laid = layoutGallery([0.67, 0.67], 1600, 800, 4, 0, "mosaic");
+test("a few photos that cannot fill the width stay at the zoom height and start at the left", () => {
+  const laid = layoutGallery([0.5, 0.5, 0.5], 1600, 800, 4, 0, "mosaic");
   assert.equal(laid.rows.length, 1);
   const row = laid.rows[0];
   const target = Math.round((800 / 4) * 1.02);
@@ -29,8 +29,9 @@ test("a few photos that cannot fill the width stay at the zoom height and stay c
   assert.ok(row.height < 800);
   const span = row.tiles[row.tiles.length - 1].x + row.tiles[row.tiles.length - 1].width - row.tiles[0].x;
   assert.ok(span < 1600);
-  assert.ok(row.tiles[0].x > 0);
-  assert.equal(row.tiles.length, 2);
+  assert.equal(row.tiles[0].x, 0);
+  assert.equal(row.top, 0);
+  assert.equal(row.tiles.length, 3);
 });
 
 test("a multi-photo mosaic row stays full width", () => {

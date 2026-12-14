@@ -122,7 +122,7 @@ export function layoutGallery(
   const hTarget = (viewportHeight / rowsPerScreen) * MOSAIC_SCALE;
   const aspectSum = aspects.reduce((total, aspect) => total + aspect, 0);
   // Короткий список нельзя растянуть на всю ширину: ряд вышел бы выше окна.
-  // Держим высоту зума и центрируем полосу, длинную папку не трогаем.
+  // Высота остаётся от зума, полоса прижата к левому краю, как обычный ряд.
   if (galleryTail && aspectSum > 0 && width / aspectSum > viewportHeight) {
     return placeShortMosaic(aspects, indexOffset, width, hTarget, viewportHeight);
   }
@@ -727,8 +727,7 @@ function placeShortMosaic(
       height = Math.min(rowHeight, width / slice[0]);
       rawWidths[0] = Math.max(1, Math.round(height * slice[0]));
     }
-    const content = rawWidths.reduce((total, tileWidth) => total + tileWidth, 0);
-    let x = Math.max(0, Math.round((width - content) / 2));
+    let x = 0;
     const tiles = rawWidths.map((tileWidth, index) => {
       const tile = { index: indexOffset + start + index, x, width: Math.min(width, tileWidth) };
       x += tile.width;
