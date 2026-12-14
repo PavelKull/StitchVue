@@ -21,6 +21,7 @@ import {
 import {
     enterSelectionMode,
     escapeSelection,
+    toggleSelectionModeButton,
 } from './lib/selectionMode.ts';
 import type { UnfavoriteGate } from './lib/unfavoriteGate.ts';
 import {
@@ -92,6 +93,8 @@ export type GallerySelectionKeyboardContext = {
     unfavoriteBusy: boolean;
     viewerIndex: number | null;
     selectionMode: boolean;
+    /** Сетка: пробел переключает режим. В корзине и в полноэкранном просмотре — нет. */
+    allowSelectionToggle: boolean;
     selectedCount: number;
     fileOperationActive: boolean;
     propertiesPath: string | null;
@@ -111,7 +114,16 @@ export type GallerySelectionKeyDownResult =
 export function processGallerySelectionKeyDown(
     event: Pick<
         KeyboardEvent,
-        'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'preventDefault' | 'stopPropagation' | 'target'
+        | 'key'
+        | 'code'
+        | 'ctrlKey'
+        | 'metaKey'
+        | 'altKey'
+        | 'shiftKey'
+        | 'repeat'
+        | 'preventDefault'
+        | 'stopPropagation'
+        | 'target'
     >,
     ctx: GallerySelectionKeyboardContext,
 ): GallerySelectionKeyDownResult {
@@ -215,23 +227,51 @@ export function processGallerySelectionKeyDown(
         ctx.commands.deleteSelection();
         return 'handled';
     }
-    if (event.key === ' ' && ctx.viewerIndex !== null) {
-        const target = event.target;
-        if (
-            target instanceof HTMLElement &&
-            target.closest('button, a, input, textarea, select')
-        ) {
+    if (isSelectionModeSpace(event)) {
+        // Повтор при зажатом пробеле не должен мигать режимом.
+        if (event.repeat) {
+            event.preventDefault();
+            return 'handled';
+        }
+        // Полноэкранный просмотр: пробел не включает выбор и не жмёт кнопки под кадром.
+        if (ctx.viewerIndex !== null) {
+            event.preventDefault();
+            event.stopPropagation();
             safeSelectionDiag('keydown-early-return', {
-                earlyReturn: 'space-on-control',
+                earlyReturn: 'space-while-viewer-open',
                 ...blocks,
             });
+            return 'handled';
+        }
+        if (!ctx.allowSelectionToggle) {
             return 'ignored';
         }
         event.preventDefault();
-        ctx.commands.selectViewerPhoto();
+        event.stopPropagation();
+        const next = toggleSelectionModeButton(
+            ctx.selectionMode,
+            ctx.directoryKey,
+        );
+        ctx.setSelectionMode(next.selectionMode);
+        ctx.setSelection(next.selection);
         return 'handled';
     }
     return 'ignored';
+}
+
+/** Не модифицированный пробел: и « », и code Space при другой раскладке. */
+function isSelectionModeSpace(event: {
+    key: string;
+    code: string;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    altKey: boolean;
+    shiftKey: boolean;
+}): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+        return false;
+    }
+    return event.key === ' ' || event.code === 'Space';
 }
 
 export type UseGallerySelectionCoordinatorParams = {
@@ -381,6 +421,9 @@ export function useGallerySelectionCoordinator({
                 unfavoriteBusy: unfavoriteGateRef.current.busy,
                 viewerIndex: viewerIndexRef.current,
                 selectionMode: selectionModeRef.current,
+                allowSelectionToggle: !blocksGallerySelectionInServiceFolder(
+                    currentView.serviceRole,
+                ),
                 selectedCount: selectionRef.current.paths.length,
                 fileOperationActive: fileOperationRef.current !== null,
                 propertiesPath: propertiesPathRef.current,
