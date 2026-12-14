@@ -1,4 +1,5 @@
-import { useCallback, useState, type MouseEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 
 import type { FolderShortcut } from "../../entities/folder/types";
 
@@ -33,6 +34,7 @@ type UseFolderContextMenuOptions = {
   onRenamed?: (event: FolderRenamedEvent) => void;
   onRemovedServiceFolder?: (removed: ServiceFolderLocation) => void;
   onError?: (message: string) => void;
+  onFolderFavoritesChanged?: (folders: FolderShortcut[]) => void;
 };
 
 function explorerOnlyTarget(
@@ -52,8 +54,15 @@ function explorerOnlyTarget(
   };
 }
 
-export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onError }: UseFolderContextMenuOptions) {
+export function useFolderContextMenu({
+  onRenamed,
+  onRemovedServiceFolder,
+  onError,
+  onFolderFavoritesChanged,
+}: UseFolderContextMenuOptions) {
   const [menu, setMenu] = useState<FolderContextTarget | null>(null);
+  const onFolderFavoritesChangedRef = useRef(onFolderFavoritesChanged);
+  onFolderFavoritesChangedRef.current = onFolderFavoritesChanged;
 
   const [renameTarget, setRenameTarget] = useState<FolderContextTarget | null>(null);
 
@@ -65,6 +74,18 @@ export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onErro
     },
     [onError],
   );
+
+  const toggleFolderFavorite = useCallback((folder: FolderShortcut) => {
+    void invoke("toggle_favorite", { path: folder.path, name: folder.name })
+      .then(() => invoke<FolderShortcut[]>("favorite_folders"))
+      .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
+      .catch((error: unknown) => {
+        reportError(error);
+        void invoke<FolderShortcut[]>("favorite_folders")
+          .then((folders) => onFolderFavoritesChangedRef.current?.(folders))
+          .catch(() => undefined);
+      });
+  }, [reportError]);
 
   const openFolderContextMenu = useCallback(
     (event: MouseEvent, folder: FolderShortcut, parentDirectory: string) => {
@@ -176,6 +197,7 @@ export function useFolderContextMenu({ onRenamed, onRemovedServiceFolder, onErro
   return {
     openFolderContextMenu,
     openFolderPathContextMenu,
+    toggleFolderFavorite,
     contextUi,
     folderDialogsOpen,
     folderContextMenuOpen,

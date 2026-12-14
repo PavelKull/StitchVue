@@ -20,6 +20,8 @@ export type AppPreferences = {
   rememberZoom: boolean;
   rememberLastFolder: boolean;
   confirmMove: MoveConfirm;
+  showLeftNavigation: boolean;
+  showTopNavigation: boolean;
   panelsPeekOnEdge: boolean;
   rememberPanelsPinned: boolean;
   animationsEnabled: boolean;
@@ -53,6 +55,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   rememberZoom: true,
   rememberLastFolder: false,
   confirmMove: "mass",
+  showLeftNavigation: true,
+  showTopNavigation: true,
   panelsPeekOnEdge: true,
   rememberPanelsPinned: true,
   animationsEnabled: true,
@@ -82,6 +86,8 @@ function normalizePreferences(
     // Opt-in: default startup is This PC; missing field stays false.
     rememberLastFolder: parsed.rememberLastFolder === true,
     confirmMove: normalizeMoveConfirm(parsed),
+    showLeftNavigation: parsed.showLeftNavigation !== false,
+    showTopNavigation: parsed.showTopNavigation !== false,
     panelsPeekOnEdge: parsed.panelsPeekOnEdge !== false,
     rememberPanelsPinned: parsed.rememberPanelsPinned !== false,
     animationsEnabled: parsed.animationsEnabled !== false,

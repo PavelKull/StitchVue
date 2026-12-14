@@ -99,8 +99,8 @@ CP1 = pending до FS; CP2 = FS выполнен, SQLite ещё нет; CP3 = SQ
 
 ## code-auditor / regression-guardian
 
-- [code-auditor](1fa811d0-4a16-4c9f-85bb-65ca882bf0c9): journal/reconcile **OK**; F1–F6 и retry после `ST_FAILED` закрыты тестами (см. прогоны).
-- [regression-guardian](227f7f1c-3c6d-4095-a7a9-3b3e87a00366): **FAIL** из-за dirty tree (~85 путей), forbidden thumbnail/pipeline, нет seal; in-scope логика batch/trash признана согласованной с ТЗ.
+- code-auditor (`1fa811d0-4a16-4c9f-85bb-65ca882bf0c9`): journal/reconcile **OK**; F1–F6 и retry после `ST_FAILED` закрыты тестами (см. прогоны).
+- regression-guardian (`227f7f1c-3c6d-4095-a7a9-3b3e87a00366`): **FAIL** из-за dirty tree (~85 путей), forbidden thumbnail/pipeline, нет seal; in-scope логика batch/trash признана согласованной с ТЗ.
 
 ## Ручная приёмка (smoke — **не PASS**, 0/10)
 
@@ -128,6 +128,6 @@ CP1 = pending до FS; CP2 = FS выполнен, SQLite ещё нет; CP3 = SQ
 2. Уточнить `base_commit` для FINAL (не полагаться на `7aaa92d`, если он привязан к другой ветке/задаче).
 3. При dirty tree — согласовать с владельцем WIP/stash или дождаться чистого дерева; продолжать в `ImageGrid` на обычной ветке задачи (не создавать worktree — см. `.cursor/rules/git-branch-workflow.mdc`).
 4. `--seal` → `--preflight` → `--auth` → `refactor-task-check --strict` на изолированном scope.
-5. Повторный [regression-guardian](227f7f1c-3c6d-4095-a7a9-3b3e87a00366) на чистом срезе.
+5. Повторный regression-guardian (`227f7f1c-3c6d-4095-a7a9-3b3e87a00366`) на чистом срезе.
 6. Ручной smoke (чеклист ниже) — **PASS только по вашему подтверждению**.
 7. Коммит(ы) после пунктов 1–6.

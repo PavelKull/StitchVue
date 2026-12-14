@@ -1,4 +1,5 @@
 .tile {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -29,6 +30,16 @@
         opacity: 0;
         pointer-events: none;
     }
+
+    &[data-unavailable='true'] {
+        opacity: 0.45;
+        cursor: default;
+
+        &:hover {
+            border-color: transparent;
+            background: transparent;
+        }
+    }
 }
 
 .tileService {
@@ -40,6 +51,76 @@
     &[data-pending-create='true'] {
         opacity: 0.82;
     }
+}
+
+.star,
+.starOn {
+    position: absolute;
+    top: calc(4px * var(--pg-ui-scale));
+    right: calc(4px * var(--pg-ui-scale));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: calc(40px * var(--pg-ui-scale));
+    height: calc(40px * var(--pg-ui-scale));
+    padding: calc(7px * var(--pg-ui-scale));
+    border: 1px solid transparent;
+    border-radius: calc(10px * var(--pg-ui-scale));
+    background: transparent;
+    color: var(--pg-text-secondary);
+    cursor: pointer;
+}
+
+.star {
+    opacity: 0;
+}
+
+.tile:hover .star,
+.tile:focus-within .star {
+    opacity: 1;
+}
+
+.starOn,
+.starOn:hover,
+.starGlyphOn,
+.starOn:hover .starGlyphOn {
+    color: var(--pg-accent);
+    background: transparent;
+}
+
+.star:hover,
+.starOn:hover {
+    border-color: var(--pg-border-hover);
+}
+
+.star:hover svg path {
+    fill: var(--pg-accent);
+    stroke: var(--pg-accent);
+}
+
+.starOn {
+    opacity: 1;
+}
+
+.starGlyph,
+.starGlyphOn {
+    width: calc(24px * var(--pg-ui-scale));
+    height: calc(24px * var(--pg-ui-scale));
+}
+
+.star:hover .starGlyph,
+.starGlyphOn {
+    color: var(--pg-accent);
+    filter: drop-shadow(0 0 4px var(--pg-accent));
+}
+
+.starOn svg path,
+.starOn:hover svg path,
+.starGlyphOn svg path {
+    fill: var(--pg-accent);
+    stroke: var(--pg-accent);
 }
 
 .tileLabel {

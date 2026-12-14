@@ -35,6 +35,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Refactoring task contract tests
+        run: npm run task-check-test
+
       - name: Typecheck / i18n / frontend tests
         run: |
           npm run typecheck

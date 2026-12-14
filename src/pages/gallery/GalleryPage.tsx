@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import { samePathList } from '../../features/gallery/lib/indexing/indexingPathEquality';
 import { ttlPreset } from './ttlPreset';
 import {
     useCallback,
@@ -35,17 +34,10 @@ import { useGalleryPipelineEvents } from '../../features/gallery/model/pipeline/
 import { useGalleryBoot } from '../../features/gallery/model/boot/useGalleryBoot';
 import { useGalleryDrives } from '../../features/gallery/model/directory/useGalleryDrives';
 import { useGalleryDriveHotplug } from '../../features/gallery/model/directory/useGalleryDriveHotplug';
-import {
-    browseDirectory,
-    selectFolder,
-} from '../../features/select-folder/lib/selectFolder';
+import { selectFolder } from '../../features/select-folder/lib/selectFolder';
 import { driveIconName } from '../../features/gallery/lib/chrome/driveIcon';
 import { listingStamp } from '../../features/gallery/lib/listing/galleryListing';
-import {
-    captureVisiblePhotoRects,
-    shouldStartPhotoFlip,
-    type PhotoFlipRequest,
-} from '../../widgets/gallery-grid/photoDeleteFlip';
+import { type PhotoFlipRequest } from '../../widgets/gallery-grid/photoDeleteFlip';
 import {
     applySortPress,
     DEFAULT_GALLERY_SORT,
@@ -57,7 +49,6 @@ import {
 } from '../../features/gallery/lib/listing/galleryOrder';
 import {
     createGalleryHover,
-    setHoverFolderSession,
     viewerEdge,
 } from '../../features/gallery/lib/viewer/galleryHover';
 import {
@@ -67,11 +58,9 @@ import {
 import {
     forgetHotFolder,
     recallHotFolder,
-    rememberHotFolder,
-    retainUnchanged,
 } from '../../features/gallery/lib/cache/folderHotCache';
 import { useGalleryIndexingSync } from '../../features/gallery/model/indexing/useGalleryIndexingSync';
-import { useGalleryThumbProgress } from '../../features/gallery/useGalleryThumbProgress';
+import { useGalleryThumbProgress } from '../../features/gallery/model/pipeline/useGalleryThumbProgress';
 import {
     aheadForInterval,
     isFastPace,
@@ -108,7 +97,6 @@ import {
 import {
     clearSelectionPaths,
     enterSelectionMode,
-    resetSelectionOnFolderChange,
     resolveUnfavoriteParentDirectory,
     selectionAfterMassUnfavorite,
     shouldShowSelectionActions,
@@ -127,25 +115,18 @@ import {
     favoritesPartialSuccessNotice,
     fileOperationIsActiveInDirectory,
     fileOperationIsCopyToFavoritesInDirectory,
-    needsMoveConfirm,
     operationId,
-    operationNotice,
     progressLabel,
-    summarize,
     type FileOperationState,
-    type FileAction,
     type FileOperationProgress,
-    type FileOperationResult,
     type OperationNotice,
     type FavoriteBatchPathResult,
     type FavoriteCopyOrigin,
     type RemoveFavoriteConfirmKind,
     type RemoveFavoriteCopyResult,
-    type RestoreTrashResult,
     type ServiceFolderLocation,
 } from '../../features/selection/lib/fileOperation';
 import {
-    batchUnfavoriteConfirmLines,
     batchUnfavoritePromptCopy,
     bucketUnfavoriteUiTargets,
     massTrashUnfavoriteCounts as computeMassTrashBatchCounts,
@@ -166,52 +147,33 @@ import {
     type UnfavoriteCleanupOutcome,
 } from '../../features/selection/lib/removeFavoritesBatch';
 import {
-    batchAddNoticeToneAfterDiskTruth,
-    classifyAttemptedFavoriteAddsAgainstDisk,
     classifyMassUnfavoriteWorkAfterTransportFailure,
     mayAnnounceAllBatchFailed,
-    refetchFavoriteOriginPathsAfterIpcFailure,
 } from '../../features/favorites/lib/favoritesDiskTruthAfterIpc';
 import { logUnfavoriteBatchClassifyDebug } from '../../features/selection/lib/unfavoriteClassifyDiag';
 import {
     beginUnfavorite,
-    beginUnfavoriteConfirmPass,
-    canResolveUnfavoriteConfirm,
     canStartUnfavorite,
     endUnfavorite,
     idleUnfavoriteGate,
-    markUnfavoriteConfirmPending,
     type UnfavoriteGate,
 } from '../../features/selection/lib/unfavoriteGate';
-import { mapRemovalToUiRoute } from '../../features/favorites/lib/mapRemovalToUiRoute';
 import {
-    applyFavoriteOverlayPendingBatch,
-    clearFavoriteOverlayForOperation,
-    clearFavoriteOverlayIfGeneration,
     clearFavoriteOverlayKey,
     favoriteDisplayOn,
-    isTerminalFavoriteAddOutcomeStatus,
     filterListingImagesForFavoriteOverlay,
-    isFavoriteOverlayPending,
-    isFavoriteOverlayBlockingAdd,
     mapSnapshotCopyOrigins,
-    nextFavoriteOverlayGeneration,
     rollbackIndeterminateFavoriteOverlay,
     type FavoriteOverlayMap,
 } from '../../features/favorites/lib/favoriteOptimisticOverlay';
 import {
     beginFavoritePathsFetch,
-    bumpFavoritePathsConfirmedRevision,
     favoriteNeedsReviewNotice,
     needsFavoritePathsResyncAfterStaleReject,
     resolveFavoritePathsFetch,
-    shouldAnnounceFullFavoriteSuccess,
     type FavoritePathsSyncCounters,
 } from '../../features/favorites/lib/favoritePathsServerSync';
-import {
-    browseErrorLooksLikeMissingFolder,
-    favoritesActivityAfterRename,
-} from '../../features/favorites/lib/favoritesCollectionLifecycle';
+import { favoritesActivityAfterRename } from '../../features/favorites/lib/favoritesCollectionLifecycle';
 import {
     copyOriginRowsFromCache,
     ensureFavoriteCopyOriginCacheScope,
@@ -225,39 +187,19 @@ import {
     installFavoriteOptimisticMemoryDiag,
 } from '../../features/favorites/lib/favoriteOptimisticMemoryDiag';
 import { logMassUnfavoriteDiag } from '../../features/favorites/lib/favoriteMassUnfavoriteDiag';
-import {
-    consumeFavoriteAddQueueWait,
-    installFavoritePerfDiag,
-    noteFavoriteAddQueued,
-    startFavoritePerfSession,
-    sumFileBytes,
-    type FavoritePerfSession,
-} from '../../features/favorites/lib/favoritePerfDiag';
+import { installFavoritePerfDiag } from '../../features/favorites/lib/favoritePerfDiag';
 import {
     filterFoldersForOptimisticServiceHide,
-    shouldRetainMassUnfavoriteGateOnLoad,
     shouldSkipPostBatchServiceFolderNavigation,
     shouldUseInstantParentNavAfterFavoritesClear,
     type MassUnfavoriteOptimisticParentNav,
 } from '../../features/favorites/lib/massUnfavoriteNavigation';
-import {
-    createFavoritesOperationCoordinator,
-    isTemporaryFilesystemConflictMessage,
-    type FavoriteAddDrainResult,
-    type FavoriteAddExecutorResult,
-    type FavoriteAddIntent,
-} from '../../features/favorites/lib/favoritesOperationCoordinator';
-import {
-    filterMassUnfavoriteStarOverlayEntries,
-    isFavoriteAddIntentExecuting,
-    shouldPreserveFavoritePathDuringMassUnfavorite,
-} from '../../features/favorites/lib/favoriteReaddGuards';
-import { shouldAttemptEmptyFavoritesCleanup } from '../../features/favorites/lib/favoritesEmptyFolderAfterAdds';
+import { createFavoritesOperationCoordinator } from '../../features/favorites/lib/favoritesOperationCoordinator';
+import { shouldPreserveFavoritePathDuringMassUnfavorite } from '../../features/favorites/lib/favoriteReaddGuards';
 import {
     buildAlbumFolderTiles,
     favoritesFolderTileIsPendingCreate,
     nextFavoritesFolderPendingCreate,
-    predictFavoritesServiceFolderPath,
     resolveFavoritesFolderVisibility,
     type FavoritesFolderPendingCreate,
 } from '../../features/favorites/lib/favoritesFolderVisibility';
@@ -272,6 +214,8 @@ import { FavoriteTrashUnfavoriteDialog } from '../../widgets/favorites-trash-unf
 import { FavoriteMissingOriginDialog } from '../../widgets/favorites-missing-origin-dialog/ui/FavoriteMissingOriginDialog';
 import selectionActionsStyles from '../../widgets/selection-actions/SelectionActions.module.scss';
 import { FolderSidebar } from '../../widgets/folder-sidebar/FolderSidebar';
+import { homeFolderFavoriteAction } from '../../features/folder/lib/folderContextMenuAccess';
+import { driveLevelFolders } from '../../features/folder/lib/driveLevelFolders';
 import { orderFoldersForDisplay } from '../../features/folder/lib/folderOrder';
 import { insertServiceFolder } from '../../features/folder/lib/insertServiceFolder';
 import {
@@ -296,7 +240,7 @@ import {
     type AppPreferences,
 } from '../../features/settings/lib/settingsPreferences';
 import { FOLDER_HEADER_TOP_PX } from '../../widgets/gallery-grid/folderHeaderScroll';
-import { firstGeometryRange } from '../../widgets/gallery-grid/layout';
+import { useGalleryScrollReporting } from '../../features/gallery/model/viewport/useGalleryScrollReporting';
 import {
     FOLDER_HEADER_MORPH_MS,
     StitchVueGrid,
@@ -314,29 +258,22 @@ import { PhotoPropertiesDialog } from '../../widgets/photo-properties/PhotoPrope
 import { TopNavigationBar } from '../../widgets/top-navigation-bar/TopNavigationBar';
 import { useExternalFileDrop } from '../../features/gallery/lib/directory/externalDrop';
 import { usePathCopyFeedback } from '../../shared/hooks/usePathCopyFeedback';
-import {
-    recycleLocalTrashFile,
-    trashEntryOrigin,
-} from '../../features/trash/trashApi';
+import { trashEntryOrigin } from '../../features/trash/trashApi';
 import { useTranslation } from 'react-i18next';
-import {
-    createEmptyView,
-    withLocalizedDirectory,
-} from '../../features/gallery/lib/directory/galleryDirectoryView';
+import { createEmptyView } from '../../features/gallery/lib/directory/galleryDirectoryView';
 import {
     GALLERY_OPENING_NOTICE_DELAY_MS,
     galleryEmptyI18nKeys,
     resolveGalleryEmptyKind,
 } from '../../features/gallery/lib/listing/galleryEmptyState';
 import { clearThumbnailCache } from '../../features/gallery/api/galleryCacheApi';
-import {
-    setGeometryRange,
-    setVisibleRange,
-} from '../../features/gallery/api/galleryGeometryApi';
 import { startIndexing } from '../../features/gallery/api/galleryIndexingApi';
-import { beginDirectorySession } from '../../features/gallery/api/gallerySessionApi';
 import { restorePromptText } from '../../features/gallery/lib/directory/restorePromptText';
 import { useGalleryFolderHistory } from '../../features/gallery/model/directory/useGalleryFolderHistory';
+import { useGalleryFolderLoad } from '../../features/gallery/model/directory/useGalleryFolderLoad';
+import { useFavoriteAddQueue } from '../../features/favorites/model/useFavoriteAddQueue';
+import { useGalleryFileActions, type GalleryFileActionQueueBridge } from '../../features/selection/model/useGalleryFileActions';
+import { useMassUnfavoriteDialogs } from '../../features/favorites/model/useMassUnfavoriteDialogs';
 import { DISK_SERVICE_FOLDER_LEAF } from '../../entities/folder/serviceFolder';
 import { formatInvokeError, setAppLocale } from '../../shared/i18n';
 import { FolderViewTile } from '../../widgets/folder-tile/FolderViewTile';
@@ -464,6 +401,65 @@ export function GalleryPage() {
     const [folderEnteringKey, setFolderEnteringKey] = useState<string | null>(
         null,
     );
+    const [homeFavoriteShortcuts, setHomeFavoriteShortcuts] = useState<
+        FolderShortcut[]
+    >([]);
+    const [unavailableFavoriteKeys, setUnavailableFavoriteKeys] = useState<
+        ReadonlySet<string>
+    >(() => new Set());
+    useEffect(() => {
+        let cancelled = false;
+        void invoke<FolderShortcut[]>('favorite_folders')
+            .then((folders) => {
+                if (!cancelled) {
+                    setHomeFavoriteShortcuts(folders);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setHomeFavoriteShortcuts([]);
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+    const favoriteFolderKeys = useMemo(
+        () =>
+            new Set(
+                homeFavoriteShortcuts.map((folder) => pathKey(folder.path)),
+            ),
+        [homeFavoriteShortcuts],
+    );
+    useEffect(() => {
+        if (view.path || homeFavoriteShortcuts.length === 0) {
+            setUnavailableFavoriteKeys((current) =>
+                current.size === 0 ? current : new Set(),
+            );
+            return;
+        }
+        let cancelled = false;
+        void Promise.all(
+            homeFavoriteShortcuts.map(async (folder) => {
+                try {
+                    await invoke('list_subfolders', { path: folder.path });
+                    return null;
+                } catch {
+                    return pathKey(folder.path);
+                }
+            }),
+        ).then((keys) => {
+            if (cancelled) {
+                return;
+            }
+            setUnavailableFavoriteKeys(
+                new Set(keys.filter((key): key is string => key !== null)),
+            );
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [view.path, homeFavoriteShortcuts]);
     const folderCollapseTimerRef = useRef(0);
     const folderEnterTimerRef = useRef(0);
     const folderGridRef = useRef<HTMLDivElement | null>(null);
@@ -667,10 +663,6 @@ export function GalleryPage() {
     function setUnfavoriteGate(next: UnfavoriteGate) {
         unfavoriteGateRef.current = next;
         setUnfavoriteBusy(next.busy);
-    }
-
-    function bumpFavoriteAddQueueRevision() {
-        setFavoriteAddQueueRevision((value) => value + 1);
     }
 
     function syncFavoritesFolderPendingCreate(
@@ -1230,317 +1222,6 @@ export function GalleryPage() {
         setUpdateOperationsBlocked(fileOperation !== null || unfavoriteBusy);
     }, [fileOperation, unfavoriteBusy, setUpdateOperationsBlocked]);
 
-    function stashOpenFolder() {
-        const current = viewRef.current;
-        if (!current.path || current.images.length === 0) {
-            return;
-        }
-        rememberHotFolder({
-            path: current.path,
-            title: current.title,
-            parent: current.parent,
-            folders: current.folders,
-            images: current.images,
-            sort: gallerySortRef.current,
-            layoutMode: layoutModeRef.current,
-            rowsPerScreen: rowsRef.current,
-            scrollTop: scrollTopRef.current,
-            meta: [...metaRef.current.entries()],
-            thumbs: [...thumbsRef.current.entries()],
-        });
-    }
-
-    async function load(
-        path: string | null,
-        record = true,
-        focusImagePath: string | null = null,
-    ) {
-        if (path === null) {
-            // Force so a remount cannot leave the sidebar stuck on an abandoned "loading" request.
-            refreshDrivesRef.current(true);
-        }
-        const id = requestId.current + 1;
-        requestId.current = id;
-        photoFlipGen.current += 1;
-        setPhotoFlip(null);
-        setError(null);
-        {
-            const reset = resetSelectionOnFolderChange(
-                path ? pathKey(path) : null,
-            );
-            setSelection(reset.selection);
-            setSelectionMode(reset.selectionMode);
-        }
-        setConfirmMove(null);
-        setUnfavoritePrompt(null);
-        setFavoriteMissingOrigin(null);
-        const retainUnfavoriteGate = shouldRetainMassUnfavoriteGateOnLoad({
-            targetPath: path,
-            gateSessionId: unfavoriteGateRef.current.sessionId,
-            hide: optimisticFavoritesFolderHideRef.current,
-            backgroundUnfavorite: backgroundUnfavoriteRef.current,
-            optimisticParentNav: massUnfavoriteOptimisticParentNavRef.current,
-        });
-        logMassUnfavoriteDiag({
-            stage: retainUnfavoriteGate ? 'load_retain_gate' : 'load_release_gate',
-            operationId: unfavoriteGateRef.current.sessionId ?? undefined,
-            navigationSessionId: id,
-            retainGate: retainUnfavoriteGate,
-        });
-        if (!retainUnfavoriteGate) {
-            releaseUnfavoriteGate('load');
-        }
-        setRestorePrompt(null);
-        setFolderHeaderMorph(false);
-        setFolderExitingKey(null);
-        setFolderEnteringKey(null);
-        window.clearTimeout(folderCollapseTimerRef.current);
-        folderCollapseTimerRef.current = 0;
-        window.clearTimeout(folderEnterTimerRef.current);
-        folderEnterTimerRef.current = 0;
-        scanFolderRef.current = path;
-        listingRescanRef.current = true;
-        setFolderListingBusy(true);
-        folderListingBusyRef.current = true;
-        beginFolderThumbProgress(id);
-        setViewerIndex(null);
-        cancelViewerPreload({ clearCache: true, reason: 'folder' });
-        setHoverFolderSession(id);
-        hoverRef.current?.leaveFolder();
-        hoverRef.current?.leavePhoto();
-        await beginDirectorySession(id, path);
-        stashOpenFolder();
-        scrollTopRef.current = 0;
-        resetScrollActivityRef.current();
-        scrollRestoreToken.current += 1;
-        setScrollRestore({ token: scrollRestoreToken.current, top: 0 });
-        const hot = path ? recallHotFolder(path) : null;
-        const loadHide = optimisticFavoritesFolderHideRef.current;
-        if (hot) {
-            setGallerySort(hot.sort);
-            if (!preferencesRef.current.rememberZoom) {
-                setRowsPerScreen(hot.rowsPerScreen);
-            }
-            metaRef.current = new Map(hot.meta);
-            thumbsRef.current = new Map(hot.thumbs);
-            failedRef.current = new Map();
-            thumbSeen.current = hot.thumbs.length > 0;
-            setMetaVersion((value) => value + 1);
-            setThumbVersion((value) => value + 1);
-            setFailedVersion((value) => value + 1);
-            setView({
-                title: hot.title,
-                path: hot.path,
-                parent: hot.parent,
-                folders: filterFoldersForOptimisticServiceHide(
-                    hot.folders,
-                    loadHide,
-                    hot.path,
-                ),
-                images: hot.images,
-                serviceRole: null,
-            });
-            setStatus('ready');
-            seedFolderThumbProgress(id, hot.images);
-        } else {
-            setStatus('scanning');
-            if (path) {
-                metaRef.current = new Map();
-                thumbsRef.current = new Map();
-                failedRef.current = new Map();
-                thumbSeen.current = false;
-                setView((current) => ({
-                    ...current,
-                    path,
-                    title: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
-                    images: [],
-                    folders: [],
-                    serviceRole: null,
-                }));
-                seedFolderThumbProgress(id, []);
-            } else {
-                seedFolderThumbProgress(id, []);
-            }
-        }
-        try {
-            const next = await browseDirectory(path, id);
-            if (requestId.current !== id) {
-                return;
-            }
-            if (hot) {
-                retainUnchanged(
-                    hot.images,
-                    next.images,
-                    metaRef.current,
-                    thumbsRef.current,
-                    failedRef.current,
-                );
-            } else {
-                metaRef.current = new Map();
-                thumbsRef.current = new Map();
-                thumbSeen.current = false;
-                failedRef.current = new Map();
-            }
-            setMetaVersion((value) => value + 1);
-            setThumbVersion((value) => value + 1);
-            setFailedVersion((value) => value + 1);
-            const folderHide = optimisticFavoritesFolderHideRef.current;
-            let browseView = next;
-            if (
-                folderHide &&
-                next.path &&
-                pathKey(next.path) === pathKey(folderHide.parentDirectory)
-            ) {
-                browseView = {
-                    ...next,
-                    folders: next.folders.filter(
-                        (folder) =>
-                            pathKey(folder.path) !==
-                            pathKey(folderHide.folderPath),
-                    ),
-                };
-            }
-            setView(withLocalizedDirectory(browseView));
-            setStatus('ready');
-            seedFolderThumbProgress(id, next.images);
-            if (browseView.path && !browseView.serviceRole) {
-                syncFavoritesFolderPendingCreate(
-                    browseView.path,
-                    browseView.folders,
-                );
-            } else {
-                syncFavoritesFolderPendingCreate(null);
-            }
-            if (
-                folderHide &&
-                next.path &&
-                pathKey(next.path) === pathKey(folderHide.parentDirectory) &&
-                next.folders.some(
-                    (folder) =>
-                        pathKey(folder.path) === pathKey(folderHide.folderPath),
-                )
-            ) {
-                const gateSession = unfavoriteGateRef.current.sessionId;
-                if (
-                    gateSession &&
-                    folderHide.operationId === gateSession
-                ) {
-                    // Скрытие плитки уже применено — без повторной exit-анимации.
-                } else {
-                    beginFolderExitAnimation(pathKey(folderHide.folderPath));
-                }
-            }
-            if (record) {
-                recordHistory(next.path);
-            }
-            if (next.path === null) {
-                // Home browse already has drives; keep the sidebar in sync even if list_drives is slow or abandoned.
-                const homeDrives = next.folders.filter(
-                    (folder) => folder.kind === 'drive',
-                );
-                applyHomeDrivesSnapshot(homeDrives);
-            } else {
-                void invoke('remember_folder', {
-                    path: next.path,
-                    name: next.title,
-                });
-                if (preferencesRef.current.rememberLastFolder) {
-                    saveGallerySessionMemory({ lastFolderPath: next.path });
-                }
-            }
-            const sorted = sortPhotos(next.images, gallerySortRef.current);
-            indexedPathsRef.current = sorted.map((file) => file.path);
-            if (sorted.length > 0 && next.path) {
-                void startIndexing(next.path, sorted, id);
-                reportGeometryRange(sorted.length);
-            }
-            if (focusImagePath) {
-                const index = sorted.findIndex(
-                    (file) => pathKey(file.path) === pathKey(focusImagePath),
-                );
-                if (index >= 0) {
-                    setViewerIndex(index);
-                }
-            }
-            void syncDisplayRotations(sorted.map((file) => file.path));
-        } catch (browseError) {
-            if (requestId.current !== id) {
-                return;
-            }
-            setStatus('error');
-            setError(
-                browseError instanceof Error
-                    ? browseError.message
-                    : String(browseError),
-            );
-        } finally {
-            if (requestId.current === id) {
-                listingRescanRef.current = false;
-                folderListingBusyRef.current = false;
-                setFolderListingBusy(false);
-                syncFolderThumbnailsPending();
-            }
-        }
-    }
-    loadImplRef.current = load;
-
-    const reportVisible = useCallback(
-        (
-            start: number,
-            end: number,
-            tier: number,
-            focusStart: number,
-            focusEnd: number,
-        ) => {
-            void setVisibleRange({
-                start,
-                end,
-                focusStart,
-                focusEnd,
-                tier,
-            });
-        },
-        [],
-    );
-
-    const reportGeometry = useCallback((start: number, end: number) => {
-        void setGeometryRange(start, end);
-    }, []);
-
-    function reportGeometryRange(fileCount: number) {
-        const node = photoGridViewportRef.current;
-        const range = firstGeometryRange(
-            node?.clientWidth ?? 0,
-            node?.clientHeight ?? 0,
-            rowsRef.current,
-            fileCount,
-        );
-        if (range.end > 0) {
-            void setGeometryRange(range.start, range.end);
-        }
-    }
-
-    async function openFolder() {
-        const selected = await selectFolder();
-        if (selected) {
-            await load(selected);
-        }
-    }
-
-    async function clearCache(): Promise<void> {
-        await clearThumbnailCache();
-        thumbsRef.current = new Map();
-        setThumbVersion((value) => value + 1);
-        refreshUsage();
-        if (view.path && view.images.length > 0) {
-            const sorted = sortPhotos(view.images, gallerySortRef.current);
-            indexedPathsRef.current = sorted.map((file) => file.path);
-            thumbSeen.current = false;
-            await startIndexing(view.path, sorted, requestId.current);
-            reportGeometryRange(sorted.length);
-        }
-    }
-
     const directoryKey = view.path ? pathKey(view.path) : null;
     const addServiceFolderToView = useCallback(
         (folderPath: string, role: ServiceRole) => {
@@ -1628,7 +1309,11 @@ export function GalleryPage() {
     const albumFolderTiles = useMemo(() => {
         const directory = view.path;
         if (!directory) {
-            return orderFoldersForDisplay(view.folders);
+            return driveLevelFolders({
+                drives: orderFoldersForDisplay(view.folders),
+                favorites: homeFavoriteShortcuts,
+                unavailableKeys: unavailableFavoriteKeys,
+            });
         }
         if (view.serviceRole) {
             return orderFoldersForDisplay(view.folders).filter(
@@ -1657,6 +1342,8 @@ export function GalleryPage() {
         view.folders,
         view.path,
         view.serviceRole,
+        homeFavoriteShortcuts,
+        unavailableFavoriteKeys,
         optimisticHiddenFolderKeys,
         favoritesFolderPendingCreate,
         favoriteAddQueueRevision,
@@ -1722,6 +1409,7 @@ export function GalleryPage() {
         commitScrollJump,
         notifyGalleryScrollTop,
         clearPendingScrollToEnd,
+        pinScrollToEndRef,
     } = useGalleryScrollJump({
         viewportRef: photoGridViewportRef,
         syncViewportScrollTopRef: galleryViewportScrollSyncRef,
@@ -1732,6 +1420,7 @@ export function GalleryPage() {
         bottomOverlayReserve,
         listingComplete: status === 'ready' && !folderListingBusy,
         geometryComplete,
+        previewsReady: !folderThumbsLoading,
     });
     const { reportScrollActivity, resetScrollActivityForFolderChange } =
         useGalleryScrollActivity({
@@ -1739,13 +1428,18 @@ export function GalleryPage() {
             viewportRef: photoGridViewportRef,
             commitScrollJump,
         });
-    const reportGalleryScrollActivity = useCallback(
-        (top: number) => {
-            notifyGalleryScrollTop(top, scrollTopRef.current);
-            reportScrollActivity(top);
-        },
-        [notifyGalleryScrollTop, reportScrollActivity, scrollTopRef],
-    );
+    const {
+        reportVisible,
+        reportGeometry,
+        reportGeometryRange,
+        reportGalleryScrollActivity,
+    } = useGalleryScrollReporting({
+        viewportRef: photoGridViewportRef,
+        rowsRef,
+        scrollTopRef,
+        notifyGalleryScrollTop,
+        reportScrollActivity,
+    });
     resetScrollActivityRef.current = () => {
         clearPendingScrollToEnd();
         resetScrollActivityForFolderChange();
@@ -1796,6 +1490,79 @@ export function GalleryPage() {
     });
     const gallerySortRef = useRef(gallerySort);
     gallerySortRef.current = gallerySort;
+    async function clearCache(): Promise<void> {
+        await clearThumbnailCache();
+        thumbsRef.current = new Map();
+        setThumbVersion((value) => value + 1);
+        refreshUsage();
+        if (view.path && view.images.length > 0) {
+            const sorted = sortPhotos(view.images, gallerySortRef.current);
+            indexedPathsRef.current = sorted.map((file) => file.path);
+            thumbSeen.current = false;
+            await startIndexing(view.path, sorted, requestId.current);
+            reportGeometryRange(sorted.length);
+        }
+    }
+    const { load, openFolder, stashOpenFolder } = useGalleryFolderLoad({
+        requestId,
+        photoFlipGen,
+        setPhotoFlip,
+        setError,
+        setSelection,
+        setSelectionMode,
+        setConfirmMove,
+        setUnfavoritePrompt,
+        setFavoriteMissingOrigin,
+        unfavoriteGateRef,
+        optimisticFavoritesFolderHideRef,
+        backgroundUnfavoriteRef,
+        massUnfavoriteOptimisticParentNavRef,
+        releaseUnfavoriteGate,
+        setRestorePrompt,
+        setFolderHeaderMorph,
+        setFolderExitingKey,
+        setFolderEnteringKey,
+        folderCollapseTimerRef,
+        folderEnterTimerRef,
+        scanFolderRef,
+        listingRescanRef,
+        setFolderListingBusy,
+        folderListingBusyRef,
+        beginFolderThumbProgress,
+        setViewerIndex,
+        hoverRef,
+        viewRef,
+        gallerySortRef,
+        layoutModeRef,
+        rowsRef,
+        scrollTopRef,
+        metaRef,
+        thumbsRef,
+        preferencesRef,
+        refreshDrivesRef,
+        resetScrollActivityRef,
+        scrollRestoreToken,
+        setScrollRestore,
+        setGallerySort,
+        setRowsPerScreen,
+        failedRef,
+        thumbSeen,
+        setMetaVersion,
+        setThumbVersion,
+        setFailedVersion,
+        setView,
+        setStatus,
+        seedFolderThumbProgress,
+        syncFavoritesFolderPendingCreate,
+        beginFolderExitAnimation,
+        recordHistory,
+        applyHomeDrivesSnapshot,
+        indexedPathsRef,
+        reportGeometryRange,
+        syncDisplayRotations,
+        syncFolderThumbnailsPending,
+    });
+    loadImplRef.current = load;
     const viewedPathRef = useRef<string | null>(null);
     useEffect(() => {
         const path = viewedPathRef.current;
@@ -2056,6 +1823,7 @@ export function GalleryPage() {
         }
     }, [view.serviceRole, massUnfavoriteExitingFavorites]);
     const folderContext = useFolderContextMenu({
+        onFolderFavoritesChanged: setHomeFavoriteShortcuts,
         onRenamed: (event) => {
             const activity = favoritesActivityAfterRename(
                 event.serviceRole,
@@ -2171,6 +1939,80 @@ export function GalleryPage() {
         );
     const bottomToolbarForced = showBulkSelectionBar;
 
+
+    const queueBridgeRef = useRef<GalleryFileActionQueueBridge>({
+        tryQueueFavoriteAdds: () => false,
+        bumpFavoriteAddQueueRevision: () => undefined,
+        noteFavoritePathsConfirmedLocalMutation: () => undefined,
+        fetchFavoriteOriginPaths: () => undefined,
+        tryCleanupEmptyFavoritesFolderAfterQueuedAdds: async () => undefined,
+        drainFavoriteAddQueue: async () => undefined,
+    });
+    const {
+        currentTargets,
+        runFileAction,
+        refreshFolder,
+        restoreFiles,
+        markBusy,
+        recycleTrashFile,
+        restoreFile,
+    } = useGalleryFileActions({
+        viewRef,
+        orderedRef,
+        selectionRef,
+        viewerIndexRef,
+        fileOperationRef,
+        preferencesRef,
+        favoritesCoordinatorRef,
+        favoriteOverlayRef,
+        favoriteOverlayGenerationsRef,
+        photoGridViewportRef,
+        photoFlipGen,
+        layoutMode,
+        rowsPerScreen,
+        suppressFolderRefreshUntilRef,
+        requestId,
+        scrollTopRef,
+        listingRescanRef,
+        folderListingBusyRef,
+        metaRef,
+        thumbsRef,
+        failedRef,
+        scrollRestoreToken,
+        gallerySortRef,
+        indexedPathsRef,
+        loadImplRef,
+        scheduleFolderRefreshRef,
+        optimisticFavoritesFolderHideRef,
+        unfavoriteGateRef,
+        busyPaths,
+        queueBridgeRef,
+        setConfirmMove,
+        setFileNotice,
+        setFavoriteOverlay,
+        setFileOperation,
+        setFileProgress,
+        setPhotoFlip,
+        setView,
+        setSelection,
+        setViewerIndex,
+        setFavoritePaths,
+        setFolderListingBusy,
+        setMetaVersion,
+        setThumbVersion,
+        setFailedVersion,
+        setScrollRestore,
+        setRestorePrompt,
+        setBusyPaths,
+        syncFavoritesFolderPendingCreate,
+        addServiceFolderToView,
+        applyRemovedServiceFolder,
+        beginFolderThumbProgress,
+        seedFolderThumbProgress,
+        syncFolderThumbnailsPending,
+        reportGeometryRange,
+        t,
+    });
     refreshFolderImplRef.current = refreshFolder;
     refreshRef.current = (path) => {
         scheduleFolderRefreshRef.current(path);
@@ -2202,6 +2044,10 @@ export function GalleryPage() {
             const ordered = orderedRef.current.map((file) =>
                 pathKey(file.path),
             );
+            if (ordered.length === 0) {
+                selectionDiag('selectAllImages', { aborted: 'no-images' });
+                return;
+            }
             const directory = pathKey(current.path);
             const countBefore = selectionRef.current.paths.length;
             const next = selectAll(
@@ -2270,605 +2116,8 @@ export function GalleryPage() {
         },
     };
 
-    function currentTargets(): ImageFile[] {
-        const current = viewRef.current;
-        const key = current.path ? pathKey(current.path) : null;
-        const orderedFiles = orderedRef.current;
-        const ordered = orderedFiles.map((file) => pathKey(file.path));
-        const live = pruneSelection(selectionRef.current, key, ordered);
-        if (live.paths.length > 0) {
-            const chosen = new Set(live.paths);
-            return orderedFiles.filter((file) =>
-                chosen.has(pathKey(file.path)),
-            );
-        }
-        const index = viewerIndexRef.current;
-        return index !== null && orderedFiles[index]
-            ? [orderedFiles[index]]
-            : [];
-    }
 
-    function runFileAction(
-        action: FileAction,
-        files: ImageFile[],
-        confirmed = false,
-    ) {
-        if (
-            fileOperationRef.current ||
-            !viewRef.current.path ||
-            files.length === 0
-        ) {
-            return;
-        }
-        if (viewRef.current.serviceRole) {
-            return;
-        }
-        if (
-            action === 'move_to_local_trash' &&
-            needsMoveConfirm(
-                files.length,
-                preferencesRef.current.confirmMove,
-            ) &&
-            !confirmed
-        ) {
-            setConfirmMove(files);
-            return;
-        }
-        const id = operationId();
-        const directory = viewRef.current.path;
-        if (action === 'move_to_local_trash') {
-            const conflict =
-                favoritesCoordinatorRef.current.conflictForDirectory(
-                    directory,
-                );
-            if (conflict.status === 'busy') {
-                setFileNotice({
-                    tone: 'failed',
-                    text:
-                        'Дождитесь завершения операции с избранным, затем повторите.',
-                    details: [],
-                });
-                return;
-            }
-        }
-        const silentFavorite =
-            action === 'copy_to_local_favorites' && files.length === 1;
-        const favoriteAddGenerations = new Map<string, number>();
-        if (action === 'copy_to_local_favorites') {
-            if (tryQueueFavoriteAdds(files, directory)) {
-                syncFavoritesFolderPendingCreate(directory);
-                bumpFavoriteAddQueueRevision();
-                return;
-            }
-            syncFavoritesFolderPendingCreate(directory);
-            bumpFavoriteAddQueueRevision();
-            if (
-                files.some((file) =>
-                    isFavoriteOverlayBlockingAdd(
-                        favoriteOverlayRef.current,
-                        pathKey(file.path),
-                    ),
-                )
-            ) {
-                return;
-            }
-            const pendingBatch: {
-                key: string;
-                operationId: string;
-                desired: boolean;
-                generation: number;
-            }[] = [];
-            for (const file of files) {
-                const key = pathKey(file.path);
-                const generation = nextFavoriteOverlayGeneration(
-                    favoriteOverlayGenerationsRef.current,
-                    key,
-                );
-                favoriteOverlayGenerationsRef.current.set(key, generation);
-                favoriteAddGenerations.set(key, generation);
-                pendingBatch.push({
-                    key,
-                    operationId: id,
-                    desired: true,
-                    generation,
-                });
-            }
-            setFavoriteOverlay((current) =>
-                applyFavoriteOverlayPendingBatch(current, pendingBatch),
-            );
-        }
-        fileOperationRef.current = { id, action, directory };
-        if (action === 'copy_to_local_favorites') {
-            favoritesCoordinatorRef.current.beginFileOperation({
-                operationId: id,
-                albumDirectory: directory,
-            });
-        }
-        if (!silentFavorite) {
-            setFileOperation({ id, action, directory });
-            setFileProgress(null);
-        }
-        setFileNotice(null);
-        let favoritePerf: FavoritePerfSession | null = null;
-        if (action === 'copy_to_local_favorites') {
-            favoritePerf = startFavoritePerfSession({
-                operationId: id,
-                fileCount: files.length,
-                bytesTotal: sumFileBytes(files),
-                channel: files.length > 1 ? 'selection' : 'direct',
-            });
-            favoritePerf.markIpcStart();
-        }
-        void invoke<FileOperationResult>('run_file_operation', {
-            operationId: id,
-            currentDirectory: directory,
-            action,
-            paths: files.map((file) => file.path),
-        })
-            .then((result) => {
-                favoritePerf?.markIpcEnd();
-                if (
-                    !viewRef.current.path ||
-                    pathKey(viewRef.current.path) !== pathKey(result.directory)
-                ) {
-                    if (action === 'copy_to_local_favorites') {
-                        setFavoriteOverlay((current) =>
-                            clearFavoriteOverlayForOperation(current, id),
-                        );
-                        favoritePerf?.finish('skipped');
-                    }
-                    return;
-                }
-                if (action === 'move_to_local_trash') {
-                    const removed = new Set(
-                        result.outcomes
-                            .filter((item) => item.status === 'moved')
-                            .map((item) => pathKey(item.sourcePath)),
-                    );
-                    const open =
-                        viewerIndexRef.current !== null
-                            ? orderedRef.current[viewerIndexRef.current]
-                            : undefined;
-                    if (
-                        shouldStartPhotoFlip({
-                            action,
-                            requestedCount: files.length,
-                            movedCount: removed.size,
-                            rustFailed: false,
-                        })
-                    ) {
-                        const viewport = photoGridViewportRef.current;
-                        const first = captureVisiblePhotoRects(viewport);
-                        if (first.length > 0) {
-                            photoFlipGen.current += 1;
-                            setPhotoFlip({
-                                generation: photoFlipGen.current,
-                                operationId: id,
-                                directoryKey: viewRef.current.path
-                                    ? pathKey(viewRef.current.path)
-                                    : null,
-                                layoutMode,
-                                rowsPerScreen,
-                                scrollTop: viewport?.scrollTop ?? 0,
-                                first,
-                            });
-                        }
-                    }
-                    setView((current) => ({
-                        ...current,
-                        images: current.images.filter(
-                            (file) => !removed.has(pathKey(file.path)),
-                        ),
-                    }));
-                    setSelection((current) => ({
-                        ...current,
-                        paths: current.paths.filter(
-                            (item) => !removed.has(item),
-                        ),
-                        anchor:
-                            current.anchor && removed.has(current.anchor)
-                                ? null
-                                : current.anchor,
-                    }));
-                    if (open && removed.has(pathKey(open.path))) {
-                        setViewerIndex(
-                            viewerIndexAfterRemoval(
-                                orderedRef.current.map((file) =>
-                                    pathKey(file.path),
-                                ),
-                                viewerIndexRef.current,
-                                removed,
-                            ),
-                        );
-                    }
-                }
-                if (action === 'copy_to_local_favorites') {
-                    // CL-P05: link/journal lag keeps status copied but sets favorite_link.
-                    const journalIncompleteOutcomes = result.outcomes.filter(
-                        (item) =>
-                            (item.status === 'copied' ||
-                                item.status === 'already_exists') &&
-                            (item.errorCode === 'favorite_link' ||
-                                item.errorCode === 'needs_reconciliation' ||
-                                item.errorCode === 'ST_NEEDS_RECONCILIATION'),
-                    );
-                    const journalIncomplete = journalIncompleteOutcomes.length > 0;
-                    const marked = result.outcomes
-                        .filter(
-                            (item) =>
-                                (item.status === 'copied' ||
-                                    item.status === 'already_exists') &&
-                                !item.errorCode,
-                        )
-                        .map((item) => pathKey(item.sourcePath));
-                    if (marked.length > 0) {
-                        noteFavoritePathsConfirmedLocalMutation();
-                        setFavoritePaths((current) => {
-                            const next = new Set(current);
-                            for (const key of marked) {
-                                next.add(key);
-                            }
-                            return next;
-                        });
-                    }
-                    if (journalIncomplete) {
-                        setFavoriteOverlay((current) =>
-                            rollbackIndeterminateFavoriteOverlay(
-                                current,
-                                journalIncompleteOutcomes.map((o) => o.sourcePath),
-                            ),
-                        );
-                        if (directory) {
-                            void fetchFavoriteOriginPaths(directory);
-                        }
-                    } else {
-                        for (const item of result.outcomes) {
-                            const key = pathKey(item.sourcePath);
-                            const generation = favoriteAddGenerations.get(key);
-                            if (generation === undefined) {
-                                continue;
-                            }
-                            if (
-                                isTerminalFavoriteAddOutcomeStatus(
-                                    item.status,
-                                )
-                            ) {
-                                setFavoriteOverlay((current) =>
-                                    clearFavoriteOverlayIfGeneration(
-                                        current,
-                                        key,
-                                        generation,
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                    const summary = summarize(result.outcomes);
-                    if (
-                        favoriteNeedsReviewNotice({
-                            journalIncomplete,
-                            needsReconciliation: journalIncomplete,
-                        })
-                    ) {
-                        const anyDiskOk = marked.length > 0;
-                        setFileNotice(
-                            anyDiskOk
-                                ? favoritesPartialSuccessNotice()
-                                : favoritesNeedsReviewNotice(),
-                        );
-                    } else {
-                        const quietSuccess =
-                            summary.failed === 0 &&
-                            shouldAnnounceFullFavoriteSuccess(true, {
-                                journalIncomplete: false,
-                            });
-                        if (!quietSuccess) {
-                            setFileNotice(operationNotice(action, summary));
-                        }
-                    }
-                    if (favoritePerf) {
-                        const summary = summarize(result.outcomes);
-                        const outcome =
-                            summary.failed > 0 &&
-                            summary.copied + summary.alreadyExists > 0
-                                ? 'partial'
-                                : summary.failed > 0
-                                  ? 'failed'
-                                  : 'completed';
-                        favoritePerf.finish(outcome);
-                        favoritePerf = null;
-                    }
-                    const addSummary = summarize(result.outcomes);
-                    if (
-                        addSummary.copied + addSummary.alreadyExists === 0 &&
-                        addSummary.failed > 0
-                    ) {
-                        void tryCleanupEmptyFavoritesFolderAfterQueuedAdds(
-                            directory,
-                        );
-                    }
-                } else if (action === 'move_to_local_trash') {
-                    const summary = summarize(result.outcomes);
-                    if (summary.failed !== 0) {
-                        setFileNotice(operationNotice(action, summary));
-                    }
-                } else {
-                    const summary = summarize(result.outcomes);
-                    setFileNotice(operationNotice(action, summary));
-                }
-                if (result.destinationFolder && result.destinationRole) {
-                    const role = result.destinationRole;
-                    const destKey = pathKey(result.destinationFolder);
-                    const missing = !viewRef.current.folders.some(
-                        (folder) => pathKey(folder.path) === destKey,
-                    );
-                    if (result.destinationCreated || missing) {
-                        addServiceFolderToView(result.destinationFolder, role);
-                    }
-                }
-                if (
-                    action === 'move_to_local_trash' &&
-                    result.destinationFolder
-                ) {
-                    forgetHotFolder(result.destinationFolder);
-                }
-                if (
-                    action !== 'copy_to_local_favorites' &&
-                    action !== 'move_to_local_trash'
-                ) {
-                    scheduleFolderRefreshRef.current(directory);
-                }
-            })
-            .catch((error: unknown) => {
-                favoritePerf?.markIpcEnd();
-                if (action === 'copy_to_local_favorites') {
-                    setFavoriteOverlay((current) =>
-                        clearFavoriteOverlayForOperation(current, id),
-                    );
-                    // T044b / FR-008: без disk-truth нельзя объявлять «все failed».
-                    const albumDirectory = directory;
-                    if (
-                        albumDirectory &&
-                        viewRef.current.serviceRole !== 'favorites'
-                    ) {
-                        void (async () => {
-                            const truth =
-                                await refetchFavoriteOriginPathsAfterIpcFailure({
-                                    directory: albumDirectory,
-                                    fetchOriginPaths: (dir) =>
-                                        invoke<string[]>('favorite_origin_paths', {
-                                            directory: dir,
-                                        }),
-                                    isDirectorySessionCurrent: () =>
-                                        !!viewRef.current.path &&
-                                        pathKey(viewRef.current.path) ===
-                                            pathKey(albumDirectory) &&
-                                        viewRef.current.serviceRole !==
-                                            'favorites',
-                                });
-                            if (truth.status === 'ok') {
-                                const classified =
-                                    classifyAttemptedFavoriteAddsAgainstDisk(
-                                        files.map((file) => file.path),
-                                        truth.originPaths,
-                                    );
-                                if (classified.confirmedOnDisk.length > 0) {
-                                    noteFavoritePathsConfirmedLocalMutation();
-                                    setFavoritePaths((current) => {
-                                        const next = new Set(current);
-                                        for (const path of classified.confirmedOnDisk) {
-                                            next.add(pathKey(path));
-                                        }
-                                        return next;
-                                    });
-                                }
-                                const tone = batchAddNoticeToneAfterDiskTruth({
-                                    attempted: files.length,
-                                    confirmedOnDisk:
-                                        classified.confirmedOnDisk.length,
-                                    diskTruthChecked: true,
-                                });
-                                if (tone === 'ok') {
-                                    return;
-                                }
-                                if (tone === 'partial') {
-                                    setFileNotice(
-                                        favoritesPartialSuccessNotice(),
-                                    );
-                                    return;
-                                }
-                                setFileNotice({
-                                    tone: 'failed',
-                                    text: formatInvokeError(error),
-                                    details: [],
-                                });
-                                void tryCleanupEmptyFavoritesFolderAfterQueuedAdds(
-                                    albumDirectory,
-                                );
-                                return;
-                            }
-                            if (!mayAnnounceAllBatchFailed(false)) {
-                                setFileNotice(favoritesNeedsReviewNotice());
-                                if (
-                                    truth.status !== 'stale_session' &&
-                                    viewRef.current.path &&
-                                    pathKey(viewRef.current.path) ===
-                                        pathKey(albumDirectory)
-                                ) {
-                                    void fetchFavoriteOriginPaths(albumDirectory);
-                                }
-                            }
-                        })();
-                        return;
-                    }
-                }
-                setFileNotice({
-                    tone: 'failed',
-                    text: formatInvokeError(error),
-                    details: [],
-                });
-                favoritePerf?.finish('failed');
-                favoritePerf = null;
-            })
-            .finally(() => {
-                if (fileOperationRef.current?.id === id) {
-                    fileOperationRef.current = null;
-                }
-                if (!silentFavorite) {
-                    setFileOperation(null);
-                    setFileProgress(null);
-                }
-                if (action === 'copy_to_local_favorites') {
-                    favoritesCoordinatorRef.current.endFileOperation(id);
-                    syncFavoritesFolderPendingCreate(directory);
-                    bumpFavoriteAddQueueRevision();
-                }
-            });
-    }
 
-    async function refreshFolder(path: string) {
-        if (Date.now() < suppressFolderRefreshUntilRef.current) {
-            return;
-        }
-        if (isDeferredParentFolderRefresh(path)) {
-            return;
-        }
-        const id = requestId.current;
-        const keptScroll = scrollTopRef.current;
-        listingRescanRef.current = true;
-        folderListingBusyRef.current = true;
-        setFolderListingBusy(true);
-        beginFolderThumbProgress(id);
-        seedFolderThumbProgress(id, viewRef.current.images);
-        try {
-            const next = await browseDirectory(path, id);
-            if (
-                requestId.current !== id ||
-                !viewRef.current.path ||
-                pathKey(viewRef.current.path) !== pathKey(path)
-            ) {
-                return;
-            }
-            const open =
-                viewerIndexRef.current !== null
-                    ? orderedRef.current[viewerIndexRef.current]
-                    : undefined;
-            const previous = viewRef.current.images;
-            const previousByKey = new Map(
-                previous.map((file) => [pathKey(file.path), file]),
-            );
-            const mergedImages = next.images.map((file) => {
-                const old = previousByKey.get(pathKey(file.path));
-                if (
-                    old &&
-                    old.size === file.size &&
-                    old.modifiedAt === file.modifiedAt
-                ) {
-                    return old;
-                }
-                return file;
-            });
-            retainUnchanged(
-                previous,
-                mergedImages,
-                metaRef.current,
-                thumbsRef.current,
-                failedRef.current,
-            );
-            setMetaVersion((value) => value + 1);
-            setThumbVersion((value) => value + 1);
-            setFailedVersion((value) => value + 1);
-            setView(withLocalizedDirectory({ ...next, images: mergedImages }));
-            seedFolderThumbProgress(id, mergedImages);
-            if (keptScroll > 0) {
-                scrollRestoreToken.current += 1;
-                setScrollRestore({
-                    token: scrollRestoreToken.current,
-                    top: keptScroll,
-                });
-            }
-            if (open) {
-                const nextOrdered = sortPhotos(
-                    next.images,
-                    gallerySortRef.current,
-                );
-                const exact = nextOrdered.findIndex(
-                    (file) => pathKey(file.path) === pathKey(open.path),
-                );
-                if (exact >= 0) {
-                    setViewerIndex(exact);
-                } else {
-                    const removed = new Set(
-                        orderedRef.current
-                            .map((file) => pathKey(file.path))
-                            .filter(
-                                (item) =>
-                                    !next.images.some(
-                                        (file) => pathKey(file.path) === item,
-                                    ),
-                            ),
-                    );
-                    const neighbor = viewerIndexAfterRemoval(
-                        orderedRef.current.map((file) => pathKey(file.path)),
-                        viewerIndexRef.current,
-                        removed,
-                    );
-                    setViewerIndex(
-                        neighbor === null
-                            ? null
-                            : Math.min(
-                                  neighbor,
-                                  Math.max(0, nextOrdered.length - 1),
-                              ),
-                    );
-                }
-            }
-            const sorted = sortPhotos(next.images, gallerySortRef.current);
-            const nextPaths = sorted.map((file) => file.path);
-            const changed = !samePathList(indexedPathsRef.current, nextPaths);
-            if (changed && next.path) {
-                indexedPathsRef.current = nextPaths;
-                await startIndexing(next.path, sorted, id);
-                reportGeometryRange(sorted.length);
-                if (
-                    open &&
-                    next.images.some(
-                        (file) => pathKey(file.path) === pathKey(open.path),
-                    )
-                ) {
-                    await invoke('set_viewer', { path: open.path });
-                }
-            }
-            if (next.path && next.serviceRole !== 'favorites') {
-                void fetchFavoriteOriginPaths(next.path);
-            }
-        } catch (error: unknown) {
-            if (
-                requestId.current !== id ||
-                !viewRef.current.path ||
-                pathKey(viewRef.current.path) !== pathKey(path)
-            ) {
-                return;
-            }
-            const parent = viewRef.current.parent;
-            if (parent && browseErrorLooksLikeMissingFolder(error)) {
-                void loadImplRef.current(parent, true);
-                return;
-            }
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            if (requestId.current === id) {
-                listingRescanRef.current = false;
-                folderListingBusyRef.current = false;
-                setFolderListingBusy(false);
-                syncFolderThumbnailsPending();
-            }
-        }
-    }
 
     async function undoFavoriteRemovals(ids: string[]) {
         // FR-006: in-app undo — заглушка; восстановление через корзину Windows.
@@ -2899,56 +2148,6 @@ export function GalleryPage() {
         });
     }
 
-    async function restoreFiles(files: ImageFile[]) {
-        for (const file of files) {
-            const key = pathKey(file.path);
-            markBusy([key], true);
-            try {
-                const restoredResult = await invoke<RestoreTrashResult>(
-                    'restore_local_trash',
-                    {
-                        path: file.path,
-                        mode: 'parent',
-                        chosenDirectory: null,
-                    },
-                );
-                applyRemovedServiceFolder(restoredResult.removedServiceFolder);
-                const removed = new Set([key]);
-                setView((current) => ({
-                    ...current,
-                    images: current.images.filter(
-                        (item) => pathKey(item.path) !== key,
-                    ),
-                }));
-                if (viewerIndexRef.current !== null) {
-                    setViewerIndex(
-                        viewerIndexAfterRemoval(
-                            orderedRef.current.map((item) =>
-                                pathKey(item.path),
-                            ),
-                            viewerIndexRef.current,
-                            removed,
-                        ),
-                    );
-                }
-            } catch (error: unknown) {
-                const message =
-                    formatInvokeError(error);
-                markBusy([key], false);
-                if (message === 'name_taken' || message === 'origin_missing') {
-                    setRestorePrompt({ file, code: message });
-                } else {
-                    setFileNotice({
-                        tone: 'failed',
-                        text: message,
-                        details: [],
-                    });
-                }
-                return;
-            }
-            markBusy([key], false);
-        }
-    }
 
     async function syncDisplayRotations(paths: string[]) {
         if (paths.length === 0) {
@@ -3063,19 +2262,6 @@ export function GalleryPage() {
         }
     }
 
-    function markBusy(paths: string[], busy: boolean) {
-        setBusyPaths((current) => {
-            const next = new Set(current);
-            for (const item of paths) {
-                if (busy) {
-                    next.add(item);
-                } else {
-                    next.delete(item);
-                }
-            }
-            return next;
-        });
-    }
 
     function viewerShowsFile(file: ImageFile): boolean {
         const index = viewerIndexRef.current;
@@ -3086,674 +2272,6 @@ export function GalleryPage() {
         return open !== undefined && pathKey(open.path) === pathKey(file.path);
     }
 
-    function startFavoriteStarOverlay(
-        key: string,
-        desired: boolean,
-        opId: string,
-    ): number {
-        const generations = commitFavoriteStarOverlayBatch([
-            { key, desired, operationId: opId },
-        ]);
-        return generations.get(key) ?? 0;
-    }
-
-    async function coordinatorFinishFilesystemSession(sessionId: string) {
-        const scope =
-            favoritesCoordinatorRef.current.endMassUnfavorite(sessionId);
-        if (scope) {
-            await drainFavoriteAddQueue(scope);
-            syncFavoritesFolderPendingCreate(
-                viewRef.current.path &&
-                    viewRef.current.serviceRole !== 'favorites'
-                    ? viewRef.current.path
-                    : scope,
-            );
-            bumpFavoriteAddQueueRevision();
-        }
-    }
-
-    function resolveImageFileForIntent(photoKey: string): ImageFile | null {
-        const key = pathKey(photoKey);
-        const fromView = viewRef.current.images.find(
-            (file) => pathKey(file.path) === key,
-        );
-        if (fromView) {
-            return fromView;
-        }
-        const fromOrdered = orderedRef.current.find(
-            (file) => pathKey(file.path) === key,
-        );
-        return fromOrdered ?? null;
-    }
-
-    function resolveQueuedFavoriteAddGeneration(
-        intent: FavoriteAddIntent,
-    ): number | undefined {
-        let generation = favoriteOverlayGenerationsRef.current.get(
-            intent.photoKey,
-        );
-        if (
-            generation === undefined &&
-            !isFavoriteOverlayPending(
-                favoriteOverlayRef.current,
-                intent.photoKey,
-            )
-        ) {
-            generation = startFavoriteStarOverlay(
-                intent.photoKey,
-                true,
-                intent.overlayOperationId,
-            );
-        }
-        if (generation === undefined) {
-            const entry = favoriteOverlayRef.current.get(intent.photoKey);
-            generation = entry?.generation ?? 0;
-        }
-        return generation;
-    }
-
-    function favoriteOutcomeToExecutorResult(
-        status: string,
-        errorCode?: string | null,
-    ): FavoriteAddExecutorResult {
-        if (status === 'copied' || status === 'already_exists') {
-            if (
-                errorCode === 'favorite_link' ||
-                errorCode === 'needs_reconciliation' ||
-                errorCode === 'ST_NEEDS_RECONCILIATION'
-            ) {
-                return 'failed';
-            }
-            return 'completed';
-        }
-        if (status === 'cancelled') {
-            return 'skipped';
-        }
-        return 'failed';
-    }
-
-    async function applyQueuedFavoriteAddIpcSuccess(
-        result: FileOperationResult,
-        entries: ReadonlyArray<{
-            intent: FavoriteAddIntent;
-            file: ImageFile;
-            generation: number;
-        }>,
-    ): Promise<Record<string, FavoriteAddExecutorResult>> {
-        const directory = entries[0]?.intent.albumDirectory ?? result.directory;
-        const results: Record<string, FavoriteAddExecutorResult> = {};
-        if (
-            !viewRef.current.path ||
-            pathKey(viewRef.current.path) !== pathKey(result.directory)
-        ) {
-            for (const entry of entries) {
-                rollbackFavoriteStarOverlay(
-                    entry.intent.photoKey,
-                    entry.generation,
-                );
-                results[entry.intent.photoKey] = 'skipped';
-            }
-            return results;
-        }
-        if (result.destinationFolder && result.destinationRole) {
-            const destKey = pathKey(result.destinationFolder);
-            const missing = !viewRef.current.folders.some(
-                (folder) => pathKey(folder.path) === destKey,
-            );
-            if (result.destinationCreated || missing) {
-                addServiceFolderToView(
-                    result.destinationFolder,
-                    result.destinationRole,
-                );
-            }
-        }
-        const journalIncompleteOutcomes = result.outcomes.filter(
-            (item) =>
-                (item.status === 'copied' ||
-                    item.status === 'already_exists') &&
-                (item.errorCode === 'favorite_link' ||
-                    item.errorCode === 'needs_reconciliation' ||
-                    item.errorCode === 'ST_NEEDS_RECONCILIATION'),
-        );
-        const journalIncomplete = journalIncompleteOutcomes.length > 0;
-        const marked: string[] = [];
-        for (const item of result.outcomes) {
-            const key = pathKey(item.sourcePath);
-            const executorResult = favoriteOutcomeToExecutorResult(
-                item.status,
-                item.errorCode,
-            );
-            results[key] = executorResult;
-            if (executorResult === 'completed') {
-                marked.push(key);
-            }
-        }
-        for (const entry of entries) {
-            const key = pathKey(entry.intent.photoKey);
-            if (results[key] === undefined) {
-                results[key] = 'failed';
-            }
-            results[entry.intent.photoKey] = results[key];
-        }
-        if (marked.length > 0) {
-            noteFavoritePathsConfirmedLocalMutation();
-            setFavoritePaths((current) => {
-                const next = new Set(current);
-                for (const key of marked) {
-                    next.add(key);
-                }
-                return next;
-            });
-        }
-        if (journalIncomplete) {
-            setFavoriteOverlay((current) =>
-                rollbackIndeterminateFavoriteOverlay(
-                    current,
-                    journalIncompleteOutcomes.map((o) => o.sourcePath),
-                ),
-            );
-            if (directory) {
-                void fetchFavoriteOriginPaths(directory);
-            }
-        } else {
-            for (const entry of entries) {
-                const key = pathKey(entry.intent.photoKey);
-                const item = result.outcomes.find(
-                    (row) => pathKey(row.sourcePath) === key,
-                );
-                if (!item) {
-                    continue;
-                }
-                const executorResult = results[key];
-                if (
-                    executorResult === 'completed' ||
-                    executorResult === 'failed' ||
-                    executorResult === 'skipped'
-                ) {
-                    rollbackFavoriteStarOverlay(key, entry.generation);
-                }
-            }
-        }
-        const summary = summarize(result.outcomes);
-        if (
-            favoriteNeedsReviewNotice({
-                journalIncomplete,
-                needsReconciliation: journalIncomplete,
-            })
-        ) {
-            const anyDiskOk = marked.length > 0;
-            setFileNotice(
-                anyDiskOk
-                    ? favoritesPartialSuccessNotice()
-                    : favoritesNeedsReviewNotice(),
-            );
-        } else if (summary.failed > 0) {
-            setFileNotice(
-                operationNotice('copy_to_local_favorites', summary),
-            );
-        }
-        return results;
-    }
-
-    async function executeQueuedFavoriteAddDrain(
-        intents: readonly FavoriteAddIntent[],
-    ): Promise<FavoriteAddDrainResult> {
-        if (intents.length === 0) {
-            return { kind: 'ok', results: {} };
-        }
-        const directory = intents[0].albumDirectory;
-        if (
-            favoritesCoordinatorRef.current.conflictForDirectory(directory)
-                .status === 'busy'
-        ) {
-            const busyResults: Record<string, FavoriteAddExecutorResult> = {};
-            for (const intent of intents) {
-                busyResults[intent.photoKey] = 'retry_conflict';
-            }
-            return { kind: 'ok', results: busyResults };
-        }
-        const entries: {
-            intent: FavoriteAddIntent;
-            file: ImageFile;
-            generation: number;
-        }[] = [];
-        const skipped: Record<string, FavoriteAddExecutorResult> = {};
-        for (const intent of intents) {
-            const live = favoritesCoordinatorRef.current.getIntent(
-                intent.photoKey,
-            );
-            if (!live?.desired) {
-                skipped[intent.photoKey] = 'skipped';
-                continue;
-            }
-            const file = resolveImageFileForIntent(intent.photoKey);
-            if (!file) {
-                skipped[intent.photoKey] = 'skipped';
-                continue;
-            }
-            const generation = resolveQueuedFavoriteAddGeneration(intent);
-            if (generation === undefined) {
-                skipped[intent.photoKey] = 'skipped';
-                continue;
-            }
-            entries.push({ intent, file, generation });
-        }
-        if (entries.length === 0) {
-            return { kind: 'ok', results: skipped };
-        }
-        const batchOperationId = operationId();
-        let queueWaitMs = 0;
-        for (const entry of entries) {
-            queueWaitMs = Math.max(
-                queueWaitMs,
-                consumeFavoriteAddQueueWait(entry.intent.photoKey),
-            );
-        }
-        const favoritePerf = startFavoritePerfSession({
-            operationId: batchOperationId,
-            fileCount: entries.length,
-            bytesTotal: sumFileBytes(entries.map((entry) => entry.file)),
-            channel: 'queued',
-            queueWaitMs,
-        });
-        favoritesCoordinatorRef.current.beginFileOperation({
-            operationId: batchOperationId,
-            albumDirectory: directory,
-        });
-        fileOperationRef.current = {
-            id: batchOperationId,
-            action: 'copy_to_local_favorites',
-            directory,
-        };
-        setFileOperation({
-            id: batchOperationId,
-            action: 'copy_to_local_favorites',
-            directory,
-        });
-        setFileProgress(null);
-        setFileNotice(null);
-        try {
-            favoritePerf.markIpcStart();
-            const result = await invoke<FileOperationResult>(
-                'run_file_operation',
-                {
-                    operationId: batchOperationId,
-                    currentDirectory: directory,
-                    action: 'copy_to_local_favorites',
-                    paths: entries.map((entry) => entry.file.path),
-                },
-            );
-            favoritePerf.markIpcEnd();
-            const applied = await applyQueuedFavoriteAddIpcSuccess(
-                result,
-                entries,
-            );
-            const merged = { ...skipped, ...applied };
-            const summary = summarize(result.outcomes);
-            const outcome =
-                summary.failed > 0 &&
-                summary.copied + summary.alreadyExists > 0
-                    ? 'partial'
-                    : summary.failed > 0
-                      ? 'failed'
-                      : 'completed';
-            favoritePerf.finish(outcome);
-            return { kind: 'ok', results: merged };
-        } catch (error: unknown) {
-            favoritePerf.markIpcEnd();
-            const message = formatInvokeError(error);
-            if (isTemporaryFilesystemConflictMessage(message)) {
-                favoritePerf.finish('skipped');
-                if (entries.length === 1) {
-                    return {
-                        kind: 'ok',
-                        results: {
-                            [entries[0].intent.photoKey]: 'retry_conflict',
-                        },
-                    };
-                }
-                return { kind: 'pre_start_conflict' };
-            }
-            const truth = await refetchFavoriteOriginPathsAfterIpcFailure({
-                directory,
-                fetchOriginPaths: (dir) =>
-                    invoke<string[]>('favorite_origin_paths', {
-                        directory: dir,
-                    }),
-                isDirectorySessionCurrent: () =>
-                    !!viewRef.current.path &&
-                    pathKey(viewRef.current.path) === pathKey(directory) &&
-                    viewRef.current.serviceRole !== 'favorites',
-            });
-            const failedResults: Record<string, FavoriteAddExecutorResult> = {
-                ...skipped,
-            };
-            if (truth.status === 'ok') {
-                const classified = classifyAttemptedFavoriteAddsAgainstDisk(
-                    entries.map((entry) => entry.file.path),
-                    truth.originPaths,
-                );
-                const confirmed = new Set(
-                    classified.confirmedOnDisk.map((path) => pathKey(path)),
-                );
-                for (const entry of entries) {
-                    const key = entry.intent.photoKey;
-                    if (confirmed.has(key)) {
-                        noteFavoritePathsConfirmedLocalMutation();
-                        setFavoritePaths((current) => {
-                            const next = new Set(current);
-                            next.add(key);
-                            return next;
-                        });
-                        rollbackFavoriteStarOverlay(key, entry.generation);
-                        failedResults[key] = 'completed';
-                    } else {
-                        rollbackFavoriteStarOverlay(key, entry.generation);
-                        failedResults[key] = 'failed';
-                    }
-                }
-                const tone = batchAddNoticeToneAfterDiskTruth({
-                    attempted: entries.length,
-                    confirmedOnDisk: classified.confirmedOnDisk.length,
-                    diskTruthChecked: true,
-                });
-                if (tone === 'partial') {
-                    setFileNotice(favoritesPartialSuccessNotice());
-                } else if (tone === 'failed') {
-                    setFileNotice({
-                        tone: 'failed',
-                        text: message,
-                        details: [],
-                    });
-                }
-            } else {
-                for (const entry of entries) {
-                    rollbackFavoriteStarOverlay(
-                        entry.intent.photoKey,
-                        entry.generation,
-                    );
-                    failedResults[entry.intent.photoKey] = 'failed';
-                }
-                setFileNotice({
-                    tone: 'failed',
-                    text: message,
-                    details: [],
-                });
-            }
-            favoritePerf.finish('failed');
-            return { kind: 'ok', results: failedResults };
-        } finally {
-            if (fileOperationRef.current?.id === batchOperationId) {
-                fileOperationRef.current = null;
-            }
-            setFileOperation(null);
-            setFileProgress(null);
-            favoritesCoordinatorRef.current.endFileOperation(batchOperationId);
-            syncFavoritesFolderPendingCreate(directory);
-            bumpFavoriteAddQueueRevision();
-        }
-    }
-
-    function resolveParentDirectoryForAlbumScope(
-        albumScope: string,
-    ): string | null {
-        const current = viewRef.current.path;
-        if (
-            current &&
-            viewRef.current.serviceRole !== 'favorites' &&
-            pathKey(current).toLowerCase() === albumScope.toLowerCase()
-        ) {
-            return current;
-        }
-        return null;
-    }
-
-    async function tryCleanupEmptyFavoritesFolderAfterQueuedAdds(
-        parentDirectory: string,
-    ) {
-        if (
-            !shouldAttemptEmptyFavoritesCleanup({
-                parentDirectory,
-                serviceRole: viewRef.current.serviceRole,
-                hasActiveAddIntents:
-                    favoritesCoordinatorRef.current.hasActiveAddIntentsForDirectory(
-                        parentDirectory,
-                    ),
-                copyToFavoritesInFlight: fileOperationIsCopyToFavoritesInDirectory(
-                    fileOperationRef.current,
-                    parentDirectory,
-                ),
-            })
-        ) {
-            return;
-        }
-        const folderPath = predictFavoritesServiceFolderPath(
-            parentDirectory,
-            optimisticFavoritesFolderHideRef.current,
-        );
-        const outcome = await cleanupEmptyServiceFolder(
-            parentDirectory,
-            folderPath,
-        );
-        if (outcome.status === 'removed' && outcome.location) {
-            applyRemovedServiceFolder(outcome.location);
-        }
-        syncFavoritesFolderPendingCreate(parentDirectory);
-        bumpFavoriteAddQueueRevision();
-    }
-
-    async function drainFavoriteAddQueue(albumScope: string) {
-        await favoritesCoordinatorRef.current.drainQueuedAdds(
-            albumScope,
-            (intents) => executeQueuedFavoriteAddDrain(intents),
-        );
-        const parent = resolveParentDirectoryForAlbumScope(albumScope);
-        if (parent) {
-            await tryCleanupEmptyFavoritesFolderAfterQueuedAdds(parent);
-        }
-    }
-
-    function tryQueueFavoriteAdds(
-        files: readonly ImageFile[],
-        directory: string,
-    ): boolean {
-        if (
-            favoritesCoordinatorRef.current.conflictForDirectory(directory)
-                .status === 'free'
-        ) {
-            return false;
-        }
-        const overlayOperationId = operationId();
-        const pendingBatch: {
-            key: string;
-            operationId: string;
-            desired: boolean;
-            generation: number;
-        }[] = [];
-        for (const file of files) {
-            const key = pathKey(file.path);
-            if (
-                isFavoriteOverlayBlockingAdd(favoriteOverlayRef.current, key)
-            ) {
-                continue;
-            }
-            const generation = nextFavoriteOverlayGeneration(
-                favoriteOverlayGenerationsRef.current,
-                key,
-            );
-            favoriteOverlayGenerationsRef.current.set(key, generation);
-            pendingBatch.push({
-                key,
-                operationId: overlayOperationId,
-                desired: true,
-                generation,
-            });
-            favoritesCoordinatorRef.current.upsertAddIntent({
-                intentId: operationId(),
-                photoKey: key,
-                photoPath: file.path,
-                albumDirectory: directory,
-                overlayOperationId,
-                desired: true,
-            });
-            noteFavoriteAddQueued(key);
-        }
-        if (pendingBatch.length === 0) {
-            return false;
-        }
-        setFavoriteOverlay((current) =>
-            applyFavoriteOverlayPendingBatch(current, pendingBatch),
-        );
-        syncFavoritesFolderPendingCreate(directory);
-        bumpFavoriteAddQueueRevision();
-        return true;
-    }
-
-    function cancelQueuedFavoriteAdd(key: string) {
-        const intent = favoritesCoordinatorRef.current.getIntent(key);
-        if (!intent || intent.status !== 'queued') {
-            return false;
-        }
-        favoritesCoordinatorRef.current.upsertAddIntent({
-            intentId: operationId(),
-            photoKey: key,
-            photoPath: intent.photoPath,
-            albumDirectory: intent.albumDirectory,
-            overlayOperationId: intent.overlayOperationId,
-            desired: false,
-        });
-        setFavoriteOverlay((current) =>
-            clearFavoriteOverlayForOperation(
-                current,
-                intent.overlayOperationId,
-            ),
-        );
-        syncFavoritesFolderPendingCreate(intent.albumDirectory);
-        bumpFavoriteAddQueueRevision();
-        void tryCleanupEmptyFavoritesFolderAfterQueuedAdds(
-            intent.albumDirectory,
-        );
-        return true;
-    }
-
-    function commitFavoriteStarOverlayBatch(
-        entries: ReadonlyArray<{
-            key: string;
-            desired: boolean;
-            operationId: string;
-        }>,
-    ): Map<string, number> {
-        const generations = new Map<string, number>();
-        const filtered = filterMassUnfavoriteStarOverlayEntries(
-            favoriteOverlayRef.current,
-            entries,
-        );
-        if (filtered.length === 0) {
-            return generations;
-        }
-        const pendingBatch = filtered.map(({ key, desired, operationId }) => {
-            const generation = nextFavoriteOverlayGeneration(
-                favoriteOverlayGenerationsRef.current,
-                key,
-            );
-            favoriteOverlayGenerationsRef.current.set(key, generation);
-            generations.set(key, generation);
-            return { key, operationId, desired, generation };
-        });
-        setFavoriteOverlay((current) =>
-            applyFavoriteOverlayPendingBatch(current, pendingBatch),
-        );
-        return generations;
-    }
-
-    function favoritePathsApplyGuardState() {
-        const path = viewRef.current.path;
-        const role = viewRef.current.serviceRole;
-        const counters = favoritePathsSyncRef.current;
-        return {
-            latestRequestId: counters.latestRequestId,
-            revision: counters.revision,
-            openDirectoryKey:
-                path && role !== 'favorites' ? pathKey(path) : null,
-        };
-    }
-
-    function noteFavoritePathsConfirmedLocalMutation() {
-        bumpFavoritePathsConfirmedRevision(favoritePathsSyncRef.current);
-    }
-
-    function consumeFavoritePathsFetchResult(
-        ticket: ReturnType<typeof beginFavoritePathsFetch>,
-        paths: readonly string[],
-    ) {
-        const resolved = resolveFavoritePathsFetch(
-            ticket,
-            favoritePathsApplyGuardState(),
-            paths,
-            favoriteOverlayRef.current,
-        );
-        if (resolved.applied && resolved.confirmed) {
-            setFavoritePaths(resolved.confirmed);
-            return;
-        }
-        if (
-            needsFavoritePathsResyncAfterStaleReject(
-                ticket,
-                favoritePathsApplyGuardState(),
-            )
-        ) {
-            const directory = viewRef.current.path;
-            if (directory && viewRef.current.serviceRole !== 'favorites') {
-                void fetchFavoriteOriginPaths(directory);
-            }
-        }
-    }
-
-    function fetchFavoriteOriginPaths(directory: string) {
-        const ticket = beginFavoritePathsFetch(
-            favoritePathsSyncRef.current,
-            directory,
-        );
-        return invoke<string[]>('favorite_origin_paths', { directory })
-            .then((paths) => {
-                consumeFavoritePathsFetchResult(ticket, paths);
-            })
-            .catch(() => {
-                const state = favoritePathsApplyGuardState();
-                const resolved = resolveFavoritePathsFetch(
-                    ticket,
-                    state,
-                    [],
-                    favoriteOverlayRef.current,
-                );
-                if (resolved.applied) {
-                    setFavoritePaths(new Set());
-                } else if (
-                    needsFavoritePathsResyncAfterStaleReject(ticket, state)
-                ) {
-                    void fetchFavoriteOriginPaths(directory);
-                }
-            });
-    }
-
-    function isDeferredParentFolderRefresh(path: string): boolean {
-        const hide = optimisticFavoritesFolderHideRef.current;
-        const gate = unfavoriteGateRef.current;
-        if (!hide || !gate.busy || hide.operationId !== gate.sessionId) {
-            return false;
-        }
-        return pathKey(path) === pathKey(hide.parentDirectory);
-    }
-
-    function rollbackFavoriteStarOverlay(key: string, generation: number) {
-        setFavoriteOverlay((current) =>
-            clearFavoriteOverlayIfGeneration(current, key, generation),
-        );
-        const live = favoriteOverlayRef.current.get(key);
-        if (!live || live.generation === generation) {
-            favoriteOverlayGenerationsRef.current.delete(key);
-        }
-    }
 
     function teardownMassUnfavoritePresentation(sessionId: string) {
         const session = massUnfavoriteOriginRef.current;
@@ -4081,228 +2599,6 @@ export function GalleryPage() {
         teardownMassUnfavoritePresentation(sessionId);
     }
 
-    async function copyToFavoritesFromViewer(file: ImageFile) {
-        const key = pathKey(file.path);
-        const directory = viewRef.current.path;
-        if (
-            !directory ||
-            viewRef.current.serviceRole ||
-            inTrash ||
-            busyPaths.has(key) ||
-            fileOperationRef.current ||
-            isFavoriteOverlayBlockingAdd(favoriteOverlayRef.current, key)
-        ) {
-            return;
-        }
-        if (tryQueueFavoriteAdds([file], directory)) {
-            return;
-        }
-        syncFavoritesFolderPendingCreate(directory);
-        bumpFavoriteAddQueueRevision();
-        markBusy([key], true);
-        const id = operationId();
-        const overlayGeneration = startFavoriteStarOverlay(key, true, id);
-        try {
-            const result = await invoke<FileOperationResult>(
-                'run_file_operation',
-                {
-                    operationId: id,
-                    currentDirectory: directory,
-                    action: 'copy_to_local_favorites',
-                    paths: [file.path],
-                },
-            );
-            if (
-                !viewRef.current.path ||
-                pathKey(viewRef.current.path) !== pathKey(result.directory)
-            ) {
-                rollbackFavoriteStarOverlay(key, overlayGeneration);
-                return;
-            }
-            if (result.destinationFolder && result.destinationRole) {
-                const destKey = pathKey(result.destinationFolder);
-                const missing = !viewRef.current.folders.some(
-                    (folder) => pathKey(folder.path) === destKey,
-                );
-                if (result.destinationCreated || missing) {
-                    addServiceFolderToView(
-                        result.destinationFolder,
-                        result.destinationRole,
-                    );
-                }
-            }
-            const summary = summarize(result.outcomes);
-            const markedFavorite =
-                summary.copied > 0 || summary.alreadyExists > 0;
-            if (markedFavorite) {
-                noteFavoritePathsConfirmedLocalMutation();
-                setFavoritePaths((current) => {
-                    const next = new Set(current);
-                    next.add(key);
-                    return next;
-                });
-                rollbackFavoriteStarOverlay(key, overlayGeneration);
-            } else if (summary.failed > 0) {
-                rollbackFavoriteStarOverlay(key, overlayGeneration);
-                setFileNotice(
-                    operationNotice('copy_to_local_favorites', summary),
-                );
-            } else {
-                rollbackFavoriteStarOverlay(key, overlayGeneration);
-            }
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            markBusy([key], false);
-            syncFavoritesFolderPendingCreate(directory);
-            bumpFavoriteAddQueueRevision();
-        }
-    }
-
-    function starOnFromQueuedAddOnly(key: string): boolean {
-        if (inFavorites || favoritePaths.has(key)) {
-            return false;
-        }
-        const intent = favoritesCoordinatorRef.current.getIntent(key);
-        return intent?.status === 'queued' && intent.desired;
-    }
-
-    async function toggleFavoriteFile(file: ImageFile, confirmed = false) {
-        const key = pathKey(file.path);
-        const active = favoriteDisplayOn(
-            key,
-            favoritePaths,
-            favoriteOverlayRef.current,
-            inFavorites,
-        );
-        if (
-            inTrash ||
-            busyPaths.has(key) ||
-            !viewRef.current.path ||
-            fileOperationRef.current ||
-            lockedUnfavoritePathsRef.current.has(key) ||
-            (!active &&
-                isFavoriteOverlayBlockingAdd(favoriteOverlayRef.current, key))
-        ) {
-            return;
-        }
-        if (!active) {
-            if (viewerShowsFile(file)) {
-                void copyToFavoritesFromViewer(file);
-            } else {
-                runFileAction('copy_to_local_favorites', [file]);
-            }
-            return;
-        }
-        if (
-            isFavoriteAddIntentExecuting(
-                favoritesCoordinatorRef.current.snapshotIntents(),
-                key,
-            )
-        ) {
-            return;
-        }
-        if (starOnFromQueuedAddOnly(key) && cancelQueuedFavoriteAdd(key)) {
-            return;
-        }
-        if (confirmed) {
-            const prompt = unfavoritePromptRef.current;
-            if (
-                !prompt ||
-                prompt.mode !== 'single' ||
-                pathKey(prompt.file.path) !== key
-            ) {
-                return;
-            }
-        } else if (backgroundUnfavoriteRef.current) {
-            return;
-        } else if (!canStartUnfavorite(unfavoriteGateRef.current)) {
-            // T037: любой in-flight / confirmPending блокирует новый старт.
-            return;
-        }
-        const queuedIntent = favoritesCoordinatorRef.current.getIntent(key);
-        if (queuedIntent) {
-            favoritesCoordinatorRef.current.upsertAddIntent({
-                intentId: operationId(),
-                photoKey: key,
-                photoPath: file.path,
-                albumDirectory: viewRef.current.path,
-                overlayOperationId: queuedIntent.overlayOperationId,
-                desired: false,
-            });
-        }
-        const removeOpId = operationId();
-        const overlayGeneration = startFavoriteStarOverlay(
-            key,
-            false,
-            removeOpId,
-        );
-        setSelection((current) =>
-            removePathsFromSelection(current, directoryKey, new Set([key])),
-        );
-        lockedUnfavoritePathsRef.current.add(key);
-        markBusy([key], true);
-        try {
-            const removal = await invoke<RemoveFavoriteCopyResult>(
-                'remove_favorite_copy',
-                {
-                    path: file.path,
-                    confirmed,
-                },
-            );
-            if (removal.status === 'needs_confirm') {
-                rollbackFavoriteStarOverlay(key, overlayGeneration);
-                if (confirmed) {
-                    setFileNotice({
-                        tone: 'failed',
-                        text: 'Требуется подтверждение',
-                        details: [],
-                    });
-                    return;
-                }
-                const kind = removal.confirmKind ?? 'unknown_origin';
-                const uiRoute = mapRemovalToUiRoute({
-                    status: removal.status,
-                    confirmKind: kind,
-                    fr11Required: removal.fr11Required,
-                });
-                if (uiRoute === 'fr11') {
-                    const flightToken = operationId();
-                    setUnfavoriteGate(
-                        markUnfavoriteConfirmPending(
-                            beginUnfavorite(flightToken),
-                        ),
-                    );
-                    setFavoriteMissingOrigin({ file, flightToken });
-                    return;
-                }
-                if (uiRoute === 'originInTrash') {
-                    setFavoriteTrashUnfavorite(file);
-                    return;
-                }
-                setUnfavoritePrompt({ mode: 'single', file, kind });
-                return;
-            }
-            applyUnfavoriteResult(file, removal);
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            lockedUnfavoritePathsRef.current.delete(key);
-            markBusy([key], false);
-        }
-    }
-
     async function removeSelectedFromFavorites(files: ImageFile[]) {
         const directory = viewRef.current.path;
         const role = viewRef.current.serviceRole;
@@ -4476,89 +2772,6 @@ export function GalleryPage() {
         })();
     }
 
-    /** T043: следующий FR-11 файл из очереди mass unfavorite. */
-    function openNextMassFr11Dialog(sessionId: string) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending || pending.sessionId !== sessionId) {
-            return;
-        }
-        const next = pending.fr11Files[0];
-        if (!next) {
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        setUnfavoriteGate(
-            markUnfavoriteConfirmPending({
-                busy: true,
-                sessionId,
-                confirmPending: false,
-                flightToken: sessionId,
-            }),
-        );
-        setFavoriteMissingOrigin({ file: next, flightToken: sessionId });
-    }
-
-    function openMassStandardConfirmDialog(
-        previews: readonly FavoriteBatchPathResult[],
-    ) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending || pending.confirmFiles.length === 0) {
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        const confirmLines: BatchUnfavoriteConfirmLine[] =
-            batchUnfavoriteConfirmLines(pending.confirmFiles, previews);
-        setUnfavoriteGate(
-            markUnfavoriteConfirmPending(unfavoriteGateRef.current),
-        );
-        setUnfavoritePrompt({
-            mode: 'batch',
-            files: pending.confirmFiles,
-            confirmLines,
-            sessionPath: pending.sessionPath,
-            parentDirectory: pending.parentDirectory,
-        });
-    }
-
-    /** После trash/FR-11: standard confirm или единый background pass. */
-    function continueMassUnfavoriteAfterConfirms() {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            releaseUnfavoriteGate();
-            return;
-        }
-        if (pending.fr11Files.length > 0) {
-            openNextMassFr11Dialog(pending.sessionId);
-            return;
-        }
-        if (pending.confirmFiles.length > 0) {
-            void invoke<FavoriteBatchPathResult[]>(
-                'preview_remove_favorite_copies',
-                { paths: pending.confirmFiles.map((file) => file.path) },
-            )
-                .then((previews) => {
-                    if (
-                        unfavoriteBatchRef.current?.sessionId !==
-                        pending.sessionId
-                    ) {
-                        return;
-                    }
-                    openMassStandardConfirmDialog(previews);
-                })
-                .catch(() => {
-                    if (
-                        unfavoriteBatchRef.current?.sessionId !==
-                        pending.sessionId
-                    ) {
-                        return;
-                    }
-                    openMassStandardConfirmDialog([]);
-                });
-            return;
-        }
-        flushMassUnfavoriteBatchWork();
-    }
-
     /** Собирает ready/trash/FR-11/standard в один remove_favorite_copies_batch. */
     function flushMassUnfavoriteBatchWork(
         standardConfirmed: readonly ImageFile[] = [],
@@ -4645,116 +2858,6 @@ export function GalleryPage() {
             priorResults,
         });
     }
-
-    function cancelMassTrashUnfavorite() {
-        const pending = unfavoriteBatchRef.current;
-        setMassTrashUnfavoriteOpen(false);
-        setMassTrashBatchCounts(null);
-        if (!pending) {
-            releaseUnfavoriteGate();
-            return;
-        }
-        for (const file of pending.trashFiles) {
-            rollbackMassUnfavoriteCopyOrigin(file.path);
-        }
-        unfavoriteBatchRef.current = null;
-        releaseUnfavoriteGate();
-    }
-
-    function confirmMassTrashUnfavorite(
-        resolution: 'recycle_copy' | 'restore_origin',
-    ) {
-        const pending = unfavoriteBatchRef.current;
-        setMassTrashUnfavoriteOpen(false);
-        setMassTrashBatchCounts(null);
-        if (!pending) {
-            return;
-        }
-        const gate = unfavoriteGateRef.current;
-        let nextGate = beginUnfavoriteConfirmPass(gate, pending.sessionId);
-        if (
-            !nextGate &&
-            gate.busy &&
-            gate.sessionId === pending.sessionId
-        ) {
-            nextGate = {
-                busy: true,
-                sessionId: pending.sessionId,
-                confirmPending: false,
-                flightToken: pending.sessionId,
-            };
-        }
-        if (!nextGate) {
-            setFileNotice({
-                tone: 'failed',
-                text: 'Не удалось продолжить снятие избранного. Повторите операцию.',
-                details: [],
-            });
-            releaseUnfavoriteGate();
-            return;
-        }
-        setUnfavoriteGate(nextGate);
-        unfavoriteBatchRef.current = {
-            ...pending,
-            trashResolution: resolution,
-        };
-        continueMassUnfavoriteAfterConfirms();
-    }
-
-    async function confirmBatchUnfavorite(files: ImageFile[]) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            return;
-        }
-        const nextGate = beginUnfavoriteConfirmPass(
-            unfavoriteGateRef.current,
-            pending.sessionId,
-        );
-        if (!nextGate) {
-            return;
-        }
-        setUnfavoriteGate(nextGate);
-        for (const file of files) {
-            restoreMassUnfavoriteCopyOriginOverlay(file.path, pending.sessionId);
-        }
-        unfavoriteBatchRef.current = {
-            ...pending,
-            confirmFiles: [],
-        };
-        flushMassUnfavoriteBatchWork(files);
-    }
-
-    function skipBatchUnfavorite(files: ImageFile[]) {
-        const pending = unfavoriteBatchRef.current;
-        if (!pending) {
-            setUnfavoritePrompt(null);
-            releaseUnfavoriteGate();
-            return;
-        }
-        if (
-            !beginUnfavoriteConfirmPass(
-                unfavoriteGateRef.current,
-                pending.sessionId,
-            )
-        ) {
-            return;
-        }
-        const skipped: UnfavoriteBatchItemResult[] = files.map((file) => ({
-            path: file.path,
-            status: 'skipped',
-        }));
-        setUnfavoritePrompt(null);
-        for (const file of files) {
-            rollbackMassUnfavoriteCopyOrigin(file.path);
-        }
-        unfavoriteBatchRef.current = {
-            ...pending,
-            confirmFiles: [],
-            priorResults: [...pending.priorResults, ...skipped],
-        };
-        flushMassUnfavoriteBatchWork();
-    }
-    skipBatchUnfavoriteRef.current = skipBatchUnfavorite;
 
     async function startBackgroundMassUnfavorite(options: {
         sessionId: string;
@@ -5163,209 +3266,6 @@ export function GalleryPage() {
         bumpFavoriteAddQueueRevision();
     }
 
-    async function resolveTrashUnfavorite(
-        file: ImageFile,
-        resolution: 'recycle_copy' | 'restore_origin',
-    ) {
-        setFavoriteTrashUnfavorite(null);
-        const key = pathKey(file.path);
-        const overlayGeneration = startFavoriteStarOverlay(key, false, operationId());
-        lockedUnfavoritePathsRef.current.add(key);
-        markBusy([key], true);
-        try {
-            const removal = await invoke<RemoveFavoriteCopyResult>(
-                'remove_favorite_copy',
-                {
-                    path: file.path,
-                    confirmed: true,
-                    resolution,
-                },
-            );
-            applyUnfavoriteResult(file, removal);
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            lockedUnfavoritePathsRef.current.delete(key);
-            markBusy([key], false);
-        }
-    }
-
-    function cancelMissingOriginUnfavorite() {
-        const pending = favoriteMissingOrigin;
-        setFavoriteMissingOrigin(null);
-        const batch = unfavoriteBatchRef.current;
-        // T043: cancel одного FR-11 в mass = keep_copy для этого файла, очередь продолжается.
-        if (
-            pending &&
-            batch &&
-            batch.sessionId === pending.flightToken &&
-            batch.fr11Files.some(
-                (file) => pathKey(file.path) === pathKey(pending.file.path),
-            )
-        ) {
-            if (
-                !canResolveUnfavoriteConfirm(
-                    unfavoriteGateRef.current,
-                    pending.flightToken,
-                )
-            ) {
-                return;
-            }
-            beginUnfavoriteConfirmPass(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            );
-            unfavoriteBatchRef.current = {
-                ...batch,
-                fr11Files: batch.fr11Files.filter(
-                    (file) => pathKey(file.path) !== pathKey(pending.file.path),
-                ),
-                fr11Resolved: [
-                    ...batch.fr11Resolved,
-                    { file: pending.file, resolution: 'keep_copy' },
-                ],
-            };
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-        if (
-            pending &&
-            canResolveUnfavoriteConfirm(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            )
-        ) {
-            setUnfavoriteGate(endUnfavorite());
-        } else if (
-            pending &&
-            unfavoriteGateRef.current.sessionId === pending.flightToken
-        ) {
-            setUnfavoriteGate(endUnfavorite());
-        }
-    }
-
-    /**
-     * FR-11 A/B/C/D → remove_favorite_copy resolution.
-     * B: `choose_folder:<path>` (BE P4b stub may still reject — UI presents picker).
-     * Mass (T043): копит resolution и показывает следующий FR-11 / flush.
-     */
-    async function resolveMissingOriginUnfavorite(
-        resolution:
-            | 'return_to_source'
-            | 'keep_copy'
-            | 'recycle_copy'
-            | `choose_folder:${string}`,
-    ) {
-        const pending = favoriteMissingOrigin;
-        if (!pending) {
-            return;
-        }
-        const pass = beginUnfavoriteConfirmPass(
-            unfavoriteGateRef.current,
-            pending.flightToken,
-        );
-        if (!pass) {
-            return;
-        }
-        setUnfavoriteGate(pass);
-        setFavoriteMissingOrigin(null);
-
-        const batch = unfavoriteBatchRef.current;
-        if (
-            batch &&
-            batch.sessionId === pending.flightToken &&
-            batch.fr11Files.some(
-                (file) => pathKey(file.path) === pathKey(pending.file.path),
-            )
-        ) {
-            unfavoriteBatchRef.current = {
-                ...batch,
-                fr11Files: batch.fr11Files.filter(
-                    (file) => pathKey(file.path) !== pathKey(pending.file.path),
-                ),
-                fr11Resolved: [
-                    ...batch.fr11Resolved,
-                    { file: pending.file, resolution },
-                ],
-            };
-            continueMassUnfavoriteAfterConfirms();
-            return;
-        }
-
-        if (resolution === 'keep_copy') {
-            try {
-                await invoke<RemoveFavoriteCopyResult>('remove_favorite_copy', {
-                    path: pending.file.path,
-                    confirmed: true,
-                    resolution: 'keep_copy',
-                });
-            } catch {
-                // Копия уже на месте после needs_confirm — локальный cancel достаточен.
-            } finally {
-                setUnfavoriteGate(endUnfavorite());
-            }
-            return;
-        }
-
-        const file = pending.file;
-        const key = pathKey(file.path);
-        const overlayGeneration = startFavoriteStarOverlay(
-            key,
-            false,
-            operationId(),
-        );
-        lockedUnfavoritePathsRef.current.add(key);
-        markBusy([key], true);
-        try {
-            const removal = await invoke<RemoveFavoriteCopyResult>(
-                'remove_favorite_copy',
-                {
-                    path: file.path,
-                    confirmed: true,
-                    resolution,
-                },
-            );
-            applyUnfavoriteResult(file, removal);
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-        } catch (error: unknown) {
-            rollbackFavoriteStarOverlay(key, overlayGeneration);
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            lockedUnfavoritePathsRef.current.delete(key);
-            markBusy([key], false);
-            setUnfavoriteGate(endUnfavorite());
-        }
-    }
-
-    async function resolveMissingOriginChooseFolder() {
-        const pending = favoriteMissingOrigin;
-        if (
-            !pending ||
-            !canResolveUnfavoriteConfirm(
-                unfavoriteGateRef.current,
-                pending.flightToken,
-            )
-        ) {
-            return;
-        }
-        const directory = await selectFolder();
-        if (!directory) {
-            // Пикер отменён — диалог остаётся открытым (токен жив).
-            return;
-        }
-        await resolveMissingOriginUnfavorite(`choose_folder:${directory}`);
-    }
-
     function applyUnfavoriteResult(
         file: ImageFile,
         removal: RemoveFavoriteCopyResult,
@@ -5477,112 +3377,7 @@ export function GalleryPage() {
         }
     }
 
-    function unfavoritePromptCopy(kind: RemoveFavoriteConfirmKind): {
-        text: string;
-        confirmLabel: string;
-    } {
-        if (kind === 'unknown_origin') {
-            return {
-                text: `${t('selection.favoriteUnknownTitle')}\n\n${t('selection.favoriteUnknownBody')}`,
-                confirmLabel: t('selection.favoriteMoveLabel'),
-            };
-        }
-        return {
-            text: `${t('selection.favoriteChangedTitle')}\n\n${t('selection.favoriteChangedBody')}`,
-            confirmLabel: t('selection.favoriteSaveCopyLabel'),
-        };
-    }
 
-    async function recycleTrashFile(file: ImageFile) {
-        const key = pathKey(file.path);
-        if (busyPaths.has(key)) {
-            return;
-        }
-        markBusy([key], true);
-        try {
-            const result = await recycleLocalTrashFile(file.path);
-            applyRemovedServiceFolder(result.removedServiceFolder);
-            const removed = new Set([key]);
-            setView((current) => ({
-                ...current,
-                images: current.images.filter(
-                    (item) => pathKey(item.path) !== key,
-                ),
-            }));
-            if (viewerIndexRef.current !== null) {
-                setViewerIndex(
-                    viewerIndexAfterRemoval(
-                        orderedRef.current.map((item) => pathKey(item.path)),
-                        viewerIndexRef.current,
-                        removed,
-                    ),
-                );
-            }
-            setFileNotice({
-                tone: 'ok',
-                text: t('trash.recycledToWindows'),
-                details: [],
-            });
-        } catch (error: unknown) {
-            setFileNotice({
-                tone: 'failed',
-                text: formatInvokeError(error),
-                details: [],
-            });
-        } finally {
-            markBusy([key], false);
-        }
-    }
-
-    async function restoreFile(
-        file: ImageFile,
-        mode: 'renamed' | 'chosen' | 'parent' = 'parent',
-        chosenDirectory?: string,
-    ) {
-        const key = pathKey(file.path);
-        if (busyPaths.has(key)) {
-            return;
-        }
-        markBusy([key], true);
-        try {
-            const restoredResult = await invoke<RestoreTrashResult>(
-                'restore_local_trash',
-                {
-                    path: file.path,
-                    mode,
-                    chosenDirectory: chosenDirectory ?? null,
-                },
-            );
-            applyRemovedServiceFolder(restoredResult.removedServiceFolder);
-            const removed = new Set([key]);
-            setView((current) => ({
-                ...current,
-                images: current.images.filter(
-                    (item) => pathKey(item.path) !== key,
-                ),
-            }));
-            if (viewerIndexRef.current !== null) {
-                setViewerIndex(
-                    viewerIndexAfterRemoval(
-                        orderedRef.current.map((item) => pathKey(item.path)),
-                        viewerIndexRef.current,
-                        removed,
-                    ),
-                );
-            }
-            setRestorePrompt(null);
-        } catch (error: unknown) {
-            const message =
-                formatInvokeError(error);
-            if (message === 'name_taken' || message === 'origin_missing') {
-                setRestorePrompt({ file, code: message });
-            } else {
-                setFileNotice({ tone: 'failed', text: message, details: [] });
-            }
-        } finally {
-            markBusy([key], false);
-        }
-    }
 
     const folderListingForLayout =
         orderedImages.length === 0 &&
@@ -5591,8 +3386,12 @@ export function GalleryPage() {
             folderListingBusy);
     const photoGalleryActive = orderedImages.length > 0;
     const topNavPeekEnabled =
-        photoGalleryActive && preferences.panelsPeekOnEdge;
-    const topNavChrome = !topNavPeekEnabled || topNavVisible || topNavPinned;
+        preferences.showTopNavigation &&
+        photoGalleryActive &&
+        preferences.panelsPeekOnEdge;
+    const topNavChrome =
+        preferences.showTopNavigation &&
+        (!topNavPeekEnabled || topNavVisible || topNavPinned);
     const scrollbarBottomOpen = !(
         preferences.panelsPeekOnEdge &&
         !toolbarVisible &&
@@ -5630,11 +3429,50 @@ export function GalleryPage() {
                 key={directoryKey ?? 'home'}
                 className={styles.folderGrid}
             >
-                {displayFolders.map((folder) => (
+                {displayFolders.map((folder) => {
+                    const folderIsFavorite =
+                        ('favoriteShortcut' in folder &&
+                            folder.favoriteShortcut === true) ||
+                        favoriteFolderKeys.has(pathKey(folder.path));
+                    return (
                     <FolderViewTile
                         key={pathKey(folder.path)}
                         folder={folder}
                         tipClassName={styles.folderTip}
+                        unavailable={
+                            'unavailable' in folder &&
+                            folder.unavailable === true
+                        }
+                        favorite={folderIsFavorite}
+                        onToggleFavorite={
+                            homeFolderFavoriteAction(
+                                folder,
+                                view.path ?? '',
+                                folderIsFavorite,
+                            )
+                                ? () => {
+                                      const key = pathKey(folder.path);
+                                      setHomeFavoriteShortcuts((current) =>
+                                          folderIsFavorite
+                                              ? current.filter(
+                                                    (item) =>
+                                                        pathKey(item.path) !==
+                                                        key,
+                                                )
+                                              : current.some(
+                                                      (item) =>
+                                                          pathKey(item.path) ===
+                                                          key,
+                                                  )
+                                                ? current
+                                                : [...current, folder],
+                                      );
+                                      folderContext.toggleFolderFavorite(
+                                          folder,
+                                      );
+                                  }
+                                : undefined
+                        }
                         pendingCreate={
                             view.path
                                 ? favoritesFolderTileIsPendingCreate(
@@ -5682,12 +3520,116 @@ export function GalleryPage() {
                                 className={`${styles.folderIcon} ${styles.serviceFolderIcon}`}
                             />
                         ) : (
-                            <FolderIcon className={styles.folderIcon} />
+                            <FolderIcon
+                                className={
+                                    folderIsFavorite
+                                        ? `${styles.folderIcon} ${styles.folderIconFavorite}`
+                                        : styles.folderIcon
+                                }
+                            />
                         )}
                     </FolderViewTile>
-                ))}
+                    );
+                })}
             </div>
         );
+    const {
+        bumpFavoriteAddQueueRevision,
+        startFavoriteStarOverlay,
+        coordinatorFinishFilesystemSession,
+        tryCleanupEmptyFavoritesFolderAfterQueuedAdds,
+        drainFavoriteAddQueue,
+        tryQueueFavoriteAdds,
+        commitFavoriteStarOverlayBatch,
+        favoritePathsApplyGuardState,
+        noteFavoritePathsConfirmedLocalMutation,
+        consumeFavoritePathsFetchResult,
+        fetchFavoriteOriginPaths,
+        rollbackFavoriteStarOverlay,
+        toggleFavoriteFile,
+    } = useFavoriteAddQueue({
+        setFavoriteAddQueueRevision,
+        favoritesCoordinatorRef,
+        viewRef,
+        orderedRef,
+        favoriteOverlayGenerationsRef,
+        favoriteOverlayRef,
+        setFavoritePaths,
+        setFavoriteOverlay,
+        fileOperationRef,
+        setFileOperation,
+        setFileProgress,
+        setFileNotice,
+        optimisticFavoritesFolderHideRef,
+        favoritePathsSyncRef,
+        inFavorites,
+        favoritePaths,
+        inTrash,
+        busyPaths,
+        unfavoritePromptRef,
+        backgroundUnfavoriteRef,
+        unfavoriteGateRef,
+        lockedUnfavoritePathsRef,
+        setSelection,
+        directoryKey,
+        setUnfavoriteGate,
+        setFavoriteMissingOrigin,
+        setFavoriteTrashUnfavorite,
+        setUnfavoritePrompt,
+        syncFavoritesFolderPendingCreate,
+        addServiceFolderToView,
+        applyRemovedServiceFolder,
+        viewerShowsFile,
+        runFileAction,
+        markBusy,
+        applyUnfavoriteResult,
+    });
+
+    queueBridgeRef.current = {
+        tryQueueFavoriteAdds,
+        bumpFavoriteAddQueueRevision,
+        noteFavoritePathsConfirmedLocalMutation,
+        fetchFavoriteOriginPaths,
+        tryCleanupEmptyFavoritesFolderAfterQueuedAdds,
+        drainFavoriteAddQueue,
+    };
+
+    const {
+        openNextMassFr11Dialog,
+        openMassStandardConfirmDialog,
+        cancelMassTrashUnfavorite,
+        confirmMassTrashUnfavorite,
+        confirmBatchUnfavorite,
+        skipBatchUnfavorite,
+        cancelMissingOriginUnfavorite,
+        resolveMissingOriginUnfavorite,
+        resolveMissingOriginChooseFolder,
+        unfavoritePromptCopy,
+        resolveTrashUnfavorite,
+    } = useMassUnfavoriteDialogs({
+        unfavoriteBatchRef,
+        unfavoriteGateRef,
+        lockedUnfavoritePathsRef,
+        favoriteMissingOrigin,
+        setUnfavoriteGate,
+        setFavoriteMissingOrigin,
+        setUnfavoritePrompt,
+        setMassTrashUnfavoriteOpen,
+        setMassTrashBatchCounts,
+        setFileNotice,
+        setFavoriteTrashUnfavorite,
+        releaseUnfavoriteGate,
+        rollbackMassUnfavoriteCopyOrigin,
+        restoreMassUnfavoriteCopyOriginOverlay,
+        flushMassUnfavoriteBatchWork,
+        applyUnfavoriteResult,
+        markBusy,
+        startFavoriteStarOverlay,
+        rollbackFavoriteStarOverlay,
+        t,
+    });
+    skipBatchUnfavoriteRef.current = skipBatchUnfavorite;
+
     const photos =
         orderedImages.length === 0 ? null : (
             <div className={styles.photoSection}>
@@ -5726,6 +3668,7 @@ export function GalleryPage() {
                     onVisible={reportVisible}
                     onGeometryRange={reportGeometry}
                     onScrollActivity={reportGalleryScrollActivity}
+                    pinScrollToEndRef={pinScrollToEndRef}
                     onOpen={(index) => {
                         const file = orderedRef.current[index];
                         if (file) {
@@ -5822,7 +3765,11 @@ export function GalleryPage() {
                 ['--pg-sidebar-width' as string]: `${sidebarWidth}px`,
                 ['--pg-notice-bottom' as string]: `${bottomOverlayReserve}px`,
             }}
-            data-sidebar-pinned={sidebarPinned ? 'true' : 'false'}
+            data-sidebar-pinned={
+                preferences.showLeftNavigation && sidebarPinned
+                    ? 'true'
+                    : 'false'
+            }
             data-sidebar-inset-anim={
                 sidebarLayoutWidthFreeze !== null || sidebarLayoutMorph
                     ? 'true'
@@ -5858,6 +3805,7 @@ export function GalleryPage() {
             }}
             onMouseMove={(event) => {
                 if (
+                    preferences.showLeftNavigation &&
                     !overlayBlocksToolbarPeek &&
                     preferences.panelsPeekOnEdge &&
                     !sidebarPinned
@@ -5950,6 +3898,7 @@ export function GalleryPage() {
                 {photos ?? folderTiles}
             </div>
 
+            {preferences.showLeftNavigation ? (
             <FolderSidebar
                 drives={drivesState.drives}
                 drivesStatus={drivesState.status}
@@ -5976,8 +3925,11 @@ export function GalleryPage() {
                 }
                 onFolderContextMenu={folderContext.openFolderContextMenu}
                 hiddenFolderPathKeys={optimisticHiddenFolderKeys}
+                onFavoritesChange={setHomeFavoriteShortcuts}
             />
+            ) : null}
 
+            {preferences.showTopNavigation ? (
             <div
                 className={styles.topBarDock}
                 data-top-nav-dock="true"
@@ -5999,6 +3951,7 @@ export function GalleryPage() {
                     onFolderContextMenu={folderContext.openFolderPathContextMenu}
                 />
             </div>
+            ) : null}
 
             <div
                 ref={bottomBarDockRef}
@@ -6047,6 +4000,7 @@ export function GalleryPage() {
                             sort={gallerySort}
                             selectionMode={inTrash ? false : selectionMode}
                             selectionModeAvailable={!inTrash}
+                            selectionModeEnabled={view.images.length > 0}
                             settingsButtonRef={settingsTriggerRef}
                             onSortKey={(key) =>
                                 setGallerySort((current) =>
@@ -6055,7 +4009,7 @@ export function GalleryPage() {
                             }
                             onMenuHold={holdToolbarForMenu}
                             onToggleSelectionMode={() => {
-                                if (inTrash) {
+                                if (inTrash || view.images.length === 0) {
                                     return;
                                 }
                                 const next = toggleSelectionModeButton(

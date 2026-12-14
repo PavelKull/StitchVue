@@ -59,9 +59,44 @@ export function topNavPeekShouldShow(
     if (pointerOverTopNavDock(clientX, clientY)) {
         return true;
     }
+    const folderHeader = document.querySelector<HTMLElement>(
+        "[data-gallery-folder-header]",
+    );
+    let aboveFolderRow = false;
+    if (folderHeader) {
+        const headerRect = folderHeader.getBoundingClientRect();
+        const headerAtTop =
+            headerRect.bottom > shellRect.top &&
+            headerRect.top < shellRect.bottom;
+        if (headerAtTop) {
+            const tile =
+                typeof folderHeader.querySelector === "function"
+                    ? folderHeader.querySelector<HTMLElement>(
+                          "[data-folder-path]",
+                      )
+                    : null;
+            const rowTop =
+                tile?.getBoundingClientRect().top ??
+                headerRect.top + topNavPeekActivateDepthPx();
+            const overFolders =
+                clientY >= rowTop &&
+                clientY <= headerRect.bottom &&
+                clientX >= headerRect.left &&
+                clientX <= headerRect.right;
+            if (overFolders) {
+                return false;
+            }
+            const aboveFolders =
+                clientY < rowTop &&
+                clientY >= shellRect.top - windowFrameTopPx();
+            if (aboveFolders) {
+                aboveFolderRow = true;
+            }
+        }
+    }
     const bandTop = shellRect.top - windowFrameTopPx();
     const bandBottom = shellRect.top + topNavPeekActivateDepthPx();
-    if (clientY < bandTop || clientY > bandBottom) {
+    if (!aboveFolderRow && (clientY < bandTop || clientY > bandBottom)) {
         return false;
     }
     if (document.documentElement.dataset.scrollbarDrag === 'true') {

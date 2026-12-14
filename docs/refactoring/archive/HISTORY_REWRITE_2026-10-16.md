@@ -82,9 +82,9 @@ git rev-parse 91a0396c87e60193e2457b9af3e18ecfb1b5950a^{tree}
 
 Итог: печать отражает **момент утверждения**; текущий HEAD файла задачи — артефакт закрытия с расхождением только в смысле lint/gate. TASK-001 и TASK-002 при закрытии не меняли §2–§4 в части, входящей в hash, поэтому печать у них остаётся согласованной.
 
-Правило на будущее: после `--seal` не редактировать §2–§4; результаты smoke — в §7. См. [`TASK_HANDOFF.md`](TASK_HANDOFF.md) и [`TASK_TEMPLATE.md`](TASK_TEMPLATE.md).
+Правило на будущее: после `--seal` не редактировать §2–§4; результаты smoke — в §7. См. [`TASK_HANDOFF.md`](../TASK_HANDOFF.md) и [`TASK_TEMPLATE.md`](../TASK_TEMPLATE.md).
 
 ## Связанные документы
 
-- [`TASK_HANDOFF.md`](TASK_HANDOFF.md) — гейты `--seal` / `--preflight` / `--auth` / `--strict`
-- [`VERIFICATION.md`](VERIFICATION.md) — проверка цепочки пилота
+- [`TASK_HANDOFF.md`](../TASK_HANDOFF.md) — гейты `--seal` / `--preflight` / `--auth` / `--strict`
+- [`VERIFICATION.md`](../VERIFICATION.md) — проверка цепочки пилота

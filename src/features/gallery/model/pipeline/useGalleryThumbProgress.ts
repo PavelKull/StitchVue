@@ -5,18 +5,18 @@ import {
     useState,
     type RefObject,
 } from 'react';
-import type { ImageFile, ThumbInfo } from '../../entities/image/types';
-import { pathKey } from '../selection/lib/selection.ts';
+import type { ImageFile, ThumbInfo } from '../../../../entities/image/types';
+import { pathKey } from '../../../selection/lib/selection.ts';
 import {
     folderThumbnailsPending as computeFolderThumbnailsPending,
     markThumbSettled,
     seedSettledThumbKeys,
-} from './lib/thumbnails/folderThumbnailsPending.ts';
+} from '../../lib/thumbnails/folderThumbnailsPending.ts';
 import {
     emptyFolderThumbLoaderSnapshot,
     type FolderThumbLoaderSnapshot,
-} from './lib/thumbnails/folderThumbLoaderProgress.ts';
-import { fetchPipelineStats } from './api/pipelineStats.ts';
+} from '../../lib/thumbnails/folderThumbLoaderProgress.ts';
+import { fetchPipelineStats } from '../../api/pipelineStats.ts';
 
 export type FolderThumbProgressInputs = {
     listingBusy: boolean;

@@ -55,7 +55,7 @@
 |---------|------------|
 | `favorite_origin_paths` / `favorite_origins_for_copies` | Связи origin↔copy |
 | `preview_remove_favorite_copy(s)` / `remove_favorite_copy` / `remove_favorite_copies_batch` | Снятие копий |
-| `undo_favorite_removal` / `discard_favorite_undo` | Undo |
+| `undo_favorite_removal` / `discard_favorite_undo` | Зарегистрированы для снятия избранного; in-app undo пока заглушка (возвращает ошибку / no-op), не путать с `restore_local_trash` |
 | `restore_local_trash` / `recycle_local_trash_file` / `recycle_local_trash_folder` | Локальная корзина |
 | `describe_local_trash_folder` / `trash_entry_origin` | Метаданные trash |
 
@@ -84,7 +84,7 @@ Frontend: `src/features/app-update/api/updateGateIpc.ts`. Прогресс за�
 | `open_external_link` | Внешние ссылки |
 | `prototype_window_anim` | Прототип анимации окна |
 
-Frontend invoke-обёртки (фрагмент): `src/features/select-folder/selectFolder.ts` (`browseDirectory`), массовые `invoke` в `GalleryPage.tsx`.
+Frontend invoke-обёртки (фрагмент): `src/features/select-folder/lib/selectFolder.ts` (`browseDirectory`), массовые `invoke` в `src/pages/gallery/GalleryPage.tsx`.
 
 ## События (emit → listen)
 
@@ -95,7 +95,7 @@ Frontend invoke-обёртки (фрагмент): `src/features/select-folder/s
 | `thumbnail-ready` | `pipeline/mod.rs` | `ThumbEvent` |
 | `thumbnail-failed` | `pipeline/mod.rs` | `FailEvent` |
 | `folder-changed` | watcher в `pipeline/mod.rs` | `{ folder, session }` |
-| `file-operation-progress` | `run_file_operation` | `FileOperationProgress` — `fileOperation.ts` |
+| `file-operation-progress` | `run_file_operation` | `FileOperationProgress` — `src/features/selection/lib/fileOperation.ts` |
 | `window-anim-sample` | window anim path | `prototypeWindowAnim.ts` |
 
 ## Ключевые DTO (ссылки)
@@ -104,7 +104,7 @@ Frontend invoke-обёртки (фрагмент): `src/features/select-folder/s
 |----------|-----|
 | `SourceFile` | `pipeline/mod.rs` (path, size, modifiedAt) |
 | `DirectoryView` / listing | frontend `entities/folder/types`; backend scanner return of `browse_directory` |
-| `FileOperationResult` / `FileOutcome` | Rust `file_ops/mod.rs`; TS `fileOperation.ts` |
+| `FileOperationResult` / `FileOutcome` | Rust `file_ops/mod.rs`; TS `src/features/selection/lib/fileOperation.ts` |
 | `Action` strings | `"move_to_local_trash"` \| `"copy_to_local_favorites"` |
 | `FavoriteBatchRemoveItemDto` | `commands/mod.rs` |
 | `PipelineStats` / `ViewerSource` | `pipeline/mod.rs` |

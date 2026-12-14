@@ -26,14 +26,21 @@ export function observeGalleryViewportScrollMetrics(
     }
 }
 
+/** Кнопка скрыта, пока спрятанный хвост не больше этой доли высоты окна. */
+export const SCROLL_JUMP_MIN_OVERFLOW_RATIO = 0.4;
+
+/** У верхнего края стрелка смотрит вниз. Ниже — вверх, даже если хвост короче окна. */
+export const SCROLL_JUMP_TOP_ZONE_PX = 24;
+
 export function computeScrollJumpState(metrics: {
     scrollHeight: number;
     clientHeight: number;
     scrollTop: number;
 }): ScrollJumpState {
     const max = Math.max(0, metrics.scrollHeight - metrics.clientHeight);
-    const canScroll = max > 0;
-    const pointUp = canScroll && metrics.scrollTop > metrics.clientHeight;
+    const minOverflow = metrics.clientHeight * SCROLL_JUMP_MIN_OVERFLOW_RATIO;
+    const canScroll = max > minOverflow;
+    const pointUp = canScroll && metrics.scrollTop > SCROLL_JUMP_TOP_ZONE_PX;
     return { canScroll, pointUp };
 }
 
@@ -148,6 +155,19 @@ export function scrollMax(
     return Math.max(0, scrollHeight - clientHeight);
 }
 
+/** Пока прыжок вниз удерживает низ, рост раскладки не возвращает вид к якорю строки. */
+export function scrollTopAfterLayoutGrowth(input: {
+    pinToEnd: boolean;
+    scrollHeight: number;
+    clientHeight: number;
+    anchorScrollTop: number;
+}): number {
+    if (input.pinToEnd) {
+        return scrollMax(input.scrollHeight, input.clientHeight);
+    }
+    return Math.max(0, input.anchorScrollTop);
+}
+
 export function isAtScrollBottom(
     scrollTop: number,
     max: number,
@@ -156,7 +176,12 @@ export function isAtScrollBottom(
     return max <= eps || scrollTop >= max - eps;
 }
 
-/** Снять pendingScrollToEnd: пользователь прокрутил вверх, или листинг и геометрия готовы и мы внизу. */
+/**
+ * Снять pendingScrollToEnd: человек прокрутил вверх, или низ уже достигнут
+ * и у каждого фото есть первое превью или видимая ошибка.
+ * Готовая геометрия заголовков сама по себе удержание не снимает.
+ * Программный scrollTop (userInitiated: false) тоже не снимает.
+ */
 export function shouldClearPendingScrollToEnd(input: {
     pending: boolean;
     scrollTop: number;
@@ -165,25 +190,24 @@ export function shouldClearPendingScrollToEnd(input: {
     clientHeight: number;
     listingComplete: boolean;
     geometryComplete: boolean;
+    previewsReady?: boolean;
+    userInitiated?: boolean;
     animating: boolean;
 }): boolean {
     if (!input.pending) {
         return false;
     }
-    if (
-        input.scrollTop < input.previousScrollTop - SCROLL_END_CANCEL_UP_EPS
-    ) {
+    const userMovedUp =
+        input.userInitiated !== false &&
+        input.scrollTop < input.previousScrollTop - SCROLL_END_CANCEL_UP_EPS;
+    if (userMovedUp) {
         return true;
     }
     if (input.animating) {
         return false;
     }
     const max = scrollMax(input.scrollHeight, input.clientHeight);
-    if (
-        input.listingComplete &&
-        input.geometryComplete &&
-        isAtScrollBottom(input.scrollTop, max)
-    ) {
+    if (input.previewsReady && isAtScrollBottom(input.scrollTop, max)) {
         return true;
     }
     return false;

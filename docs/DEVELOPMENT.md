@@ -1,19 +1,25 @@
 # Разработка StitchVue
 
-Команды и структура репозитория. Архитектура: [`ARCHITECTURE.md`](ARCHITECTURE.md). Краткий engineering overview (EN): [`ENGINEERING.md`](ENGINEERING.md). Безопасный рефакторинг: [`refactoring/TASK_HANDOFF.md`](refactoring/TASK_HANDOFF.md), шаблон [`refactoring/TASK_TEMPLATE.md`](refactoring/TASK_TEMPLATE.md).
+Команды и структура репозитория. Навигация: [`INDEX.md`](INDEX.md). Архитектура: [`ARCHITECTURE.md`](ARCHITECTURE.md). Краткий engineering overview (EN): [`ENGINEERING.md`](ENGINEERING.md). Безопасный рефакторинг: [`refactoring/TASK_HANDOFF.md`](refactoring/TASK_HANDOFF.md), шаблон [`refactoring/TASK_TEMPLATE.md`](refactoring/TASK_TEMPLATE.md).
 
 ## Git: один checkout, много веток
 
 Рабочий процесс — один клон репозитория и обычные ветки (`feat/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`), без дополнительных worktree/клонов «для изоляции». Перед сменой ветки — чистый `git status` или явное согласование незакоммиченных изменений. Внутренние правила для AI-агентов (если используете Cursor): [`.cursor/rules/`](../.cursor/rules/).
 
+## Требования для разработки на Windows
+
+- **Node.js 22** и npm: эта версия закреплена в [CI](../.github/workflows/ci.yml). Проверьте `node --version` и `npm --version`.
+- **Rust stable** и MSVC target `x86_64-pc-windows-msvc`: проверьте `rustc --version` и `rustup target list --installed`.
+- **Microsoft C++ Build Tools** с компонентом **Desktop development with C++** и **Microsoft Edge WebView2 Runtime**. Это [требования Tauri для Windows](https://v2.tauri.app/start/prerequisites/#windows).
+
 ## Запуск
 
 ```text
-npm install
+npm ci
 npm run tauri dev
 ```
 
-Первая сборка Rust может занять несколько минут. Только Vite (без Tauri): `npm run dev`.
+`npm ci` устанавливает версии из `package-lock.json`. Первая сборка Rust может занять несколько минут. Только Vite (без Tauri): `npm run dev`; в этом режиме нативные команды Tauri недоступны, поэтому он не заменяет проверку desktop-приложения.
 
 ## Проверки
 
@@ -26,8 +32,9 @@ npm run tauri dev
 | `npm run task-check -- <path/to/TASK.md>` | Lint / гейты задачи рефакторинга |
 | `npm run task-check-test` | Тесты скрипта `refactor-task-check` |
 | `npm run build` | `tsc` + Vite production build |
+| `npm run tauri build` | Production-сборка NSIS установщика для Windows x64 (конфигурация `src-tauri/tauri.conf.json`) |
 
-Rust (из `src-tauri/`, пример): `cargo test`, `cargo check` — точечно по модулю задачи.
+Полный Rust gate, используемый CI: `cargo test --manifest-path src-tauri/Cargo.toml --locked`. Для адресной разработки можно запускать `cargo check` или выбранный тест из `src-tauri/`. Публичные подписанные сборки создаёт [release workflow](../.github/workflows/release.yml); локальная сборка требует настроенного ключа подписи updater, если включено создание подписанных артефактов.
 
 ## Адресные тесты
 
@@ -66,6 +73,8 @@ scripts/             node-утилиты (task-check, i18n-check)
 | [`INVARIANTS.md`](INVARIANTS.md) | Бизнес-инварианты |
 | [`IPC.md`](IPC.md) | Команды и события |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Этот файл |
+| [`INDEX.md`](INDEX.md) | Навигация по актуальным руководствам и историческим материалам |
+| [`USER_GUIDE.md`](USER_GUIDE.md) | Использование приложения (EN) |
 | [`stabilization/BUGS.md`](stabilization/BUGS.md) | Maintainer bug journal |
 | [`refactoring/TASK_HANDOFF.md`](refactoring/TASK_HANDOFF.md) | Гейты рефакторинга |
 

@@ -1,6 +1,6 @@
 # GalleryPage — план декомпозиции FSD 2.0
 
-Документ подготовлен architecture-coordinator (read-only). Синтез: анализ `GalleryPage.tsx`, существующих срезов `src/features/**`, `src/widgets/**`, `docs/ARCHITECTURE.md`, `docs/IPC.md`, задач `TASK-2026-001`…`004`, целевых инвариантов (`docs/INVARIANTS.md`) и read-only отчётов [frontend-decomposition](d21fc4b5-1b8d-453b-8dfd-7302ea7a5363), [backend-decomposition](ab3dc4b6-aeb9-47e9-84a8-ef7c2d843710), [code-auditor](11debf71-47bc-439b-a1aa-585a53c18f09), [regression-guardian](ba1e1934-4e49-4474-869c-ca0da82be9f3).
+Документ подготовлен architecture-coordinator (read-only). Синтез: анализ `GalleryPage.tsx`, существующих срезов `src/features/**`, `src/widgets/**`, `docs/ARCHITECTURE.md`, `docs/IPC.md`, задач `TASK-2026-001`…`004`, целевых инвариантов (`docs/INVARIANTS.md`) и read-only отчётов frontend-decomposition (`d21fc4b5-1b8d-453b-8dfd-7302ea7a5363`), backend-decomposition (`ab3dc4b6-aeb9-47e9-84a8-ef7c2d843710`), code-auditor (`11debf71-47bc-439b-a1aa-585a53c18f09`), regression-guardian (`ba1e1934-4e49-4474-869c-ca0da82be9f3`).
 
 **Ограничения плана:** без изменения UX/UI, Rust, IPC-контрактов, алгоритмов thumbnail pipeline и семантики файловых операций. Исполнение — отдельные TASK-контракты (не `approved`).
 
@@ -28,7 +28,7 @@
 
 **Цель декомпозиции:** `GalleryPage` как **композиция виджетов + тонкая координация сценариев**, бизнес-логика в `features/*`, крупный UI в `widgets/*`, IPC — в узких адаптерах (существующие `selectFolder`, `galleryPipelineEvents`, без новых контрактов).
 
-**Объём roadmap:** **17 задач** `TASK-2026-005`…`021` после завершённых 001–004. Наибольший риск: **`load()` / `requestId` spine (последний крупный срез)**, **избранное (batch/unfavorite) до выноса load**, **file operations**, **связка indexing ↔ geometry ↔ session**. **Порядок исполнения:** orchestration избранного и file ops **до** переноса `load()` ([code-auditor](11debf71-47bc-439b-a1aa-585a53c18f09) F-05, F-06).
+**Объём roadmap:** **17 задач** `TASK-2026-005`…`021` после завершённых 001–004. Наибольший риск: **`load()` / `requestId` spine (последний крупный срез)**, **избранное (batch/unfavorite) до выноса load**, **file operations**, **связка indexing ↔ geometry ↔ session**. **Порядок исполнения:** orchestration избранного и file ops **до** переноса `load()` (code-auditor `11debf71-47bc-439b-a1aa-585a53c18f09`, F-05, F-06).
 
 **Не делать:** один `useGalleryPage` на тысячи строк; универсальные менеджеры; перенос gallery-specific логики в `shared`.
 
@@ -633,7 +633,7 @@ flowchart TD
 
 ## 12. Стратегия тестирования
 
-Синтез [regression-guardian](ba1e1934-4e49-4474-869c-ca0da82be9f3).
+Синтез regression-guardian (`ba1e1934-4e49-4474-869c-ca0da82be9f3`).
 
 ### 12.1 Уже есть (опора, ~25+ модулей)
 

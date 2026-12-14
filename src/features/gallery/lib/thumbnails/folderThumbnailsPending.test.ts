@@ -101,7 +101,7 @@ test("pending until every image is settled", () => {
   );
 });
 
-test("pipeline completed or cache cap stops the spinner before all thumbs arrive", () => {
+test("pipeline completed stops the spinner, cache cap does not", () => {
   assert.equal(
     folderThumbnailsPending({
       listingBusy: false,
@@ -122,7 +122,18 @@ test("pipeline completed or cache cap stops the spinner before all thumbs arrive
       pipelinePass: "running",
       cacheCapped: true,
     }),
-    false,
+    true,
+  );
+  assert.equal(
+    folderThumbnailsPending({
+      listingBusy: false,
+      imageCount: 100,
+      settledCount: 40,
+      pipelinePending: 0,
+      pipelinePass: "completed",
+      cacheCapped: true,
+    }),
+    true,
   );
 });
 

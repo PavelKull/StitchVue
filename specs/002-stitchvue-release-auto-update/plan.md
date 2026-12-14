@@ -344,4 +344,4 @@ Each task file in `docs/refactoring/tasks/` should cite `allowed_paths` from tab
 - [`contracts/ipc.md`](./contracts/ipc.md) — new commands
 - [`contracts/release-artifacts.md`](./contracts/release-artifacts.md) — CI outputs
 
-**Next command**: `/speckit-tasks` → `tasks.md` ordered by stages above.
+**Historical handoff.** The planned next stage was `/speckit-tasks`. See [feature status](./spec.md) for the available release evidence and the acceptance checks still awaiting a recorded result.

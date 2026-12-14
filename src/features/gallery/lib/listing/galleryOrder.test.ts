@@ -102,15 +102,17 @@ test("backdrop click uses the side gradient and closes on the photo or empty dar
   assert.equal(viewerBackgroundClick(200, 0, 800, 800, true, true), "close");
 });
 
-test("default sort is by name, and the name button cycles direction then off", () => {
-  const files = [file("b.jpg", 2), file("a.jpg", 1), file("c.jpg", 2)];
+test("default sort is newest first, and the name button cycles direction then off", () => {
+  const files = [file("b.jpg", 1), file("a.jpg", 3), file("c.jpg", 2)];
   const defaultSorted = sortPhotos(files, DEFAULT_GALLERY_SORT);
-  assert.equal(DEFAULT_GALLERY_SORT.key, "name");
+  assert.equal(DEFAULT_GALLERY_SORT.key, "date");
+  assert.equal(DEFAULT_GALLERY_SORT.direction, "desc");
   assert.deepEqual(
     defaultSorted.map((item) => item.name),
-    ["a.jpg", "b.jpg", "c.jpg"],
+    ["a.jpg", "c.jpg", "b.jpg"],
   );
-  const reversed = applySortPress(DEFAULT_GALLERY_SORT, "name");
+  const byName = { key: "name" as const, direction: "asc" as const, grouped: false };
+  const reversed = applySortPress(byName, "name");
   assert.equal(reversed.key, "name");
   assert.equal(reversed.direction, "desc");
   assert.deepEqual(
@@ -121,7 +123,7 @@ test("default sort is by name, and the name button cycles direction then off", (
   assert.equal(cleared.key, null);
   assert.deepEqual(
     sortPhotos(files, cleared).map((item) => item.name),
-    defaultSorted.map((item) => item.name),
+    ["a.jpg", "b.jpg", "c.jpg"],
   );
   const explorer = sortPhotos(files, { key: null, direction: "desc", grouped: false });
   assert.deepEqual(

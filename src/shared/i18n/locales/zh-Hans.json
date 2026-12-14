@@ -112,6 +112,7 @@
     "tileFallbackFormat": "图像",
     "scrollbarAria": "滚动照片列表",
     "scrollToBottomAria": "滚动到文件夹末尾",
+    "folderShortcutUnavailable": "此文件夹不可用",
     "scrollToTopAria": "滚动到文件夹开头",
     "selectFileAria": "选择 {{name}}",
     "deselectFileAria": "取消选择 {{name}}",
@@ -233,7 +234,9 @@
     "interface": {
       "heading": "界面",
       "language": "语言",
-      "languageHint": "选择界面语言。",
+      "appearance": "外观",
+      "showLeftNavigation": "显示左侧导航面板",
+      "showTopNavigation": "显示顶部导航面板",
       "panelsPeekOnEdge": "鼠标指针靠近窗口边缘时显示工具栏",
       "panelsPeekHint": "未固定的工具栏会在鼠标指针靠近窗口边缘时显示。",
       "rememberPanelsPinned": "记住工具栏固定状态",

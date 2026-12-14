@@ -64,6 +64,7 @@ type FolderSidebarProps = {
   onResizeWidth: (width: number) => void;
   onFolderContextMenu?: (event: MouseEvent, folder: FolderShortcut, parentDirectory: string) => void;
   hiddenFolderPathKeys?: ReadonlySet<string>;
+  onFavoritesChange?: (folders: FolderShortcut[]) => void;
 };
 
 export function FolderSidebar({
@@ -84,6 +85,7 @@ export function FolderSidebar({
   onResizeWidth,
   onFolderContextMenu,
   hiddenFolderPathKeys,
+  onFavoritesChange,
 }: FolderSidebarProps) {
   const { t } = useTranslation();
   const [roots, setRoots] = useState<TreeNode[]>([]);
@@ -93,6 +95,8 @@ export function FolderSidebar({
   const [cursor, setCursor] = useState(0);
   const rootsRef = useRef<TreeNode[]>([]);
   const revealGen = useRef(0);
+  const onFavoritesChangeRef = useRef(onFavoritesChange);
+  onFavoritesChangeRef.current = onFavoritesChange;
   const treeRef = useRef<HTMLDivElement>(null);
   const { onMouseMove, onMouseLeave, onPointerDown } = useFolderTreeScrollbarReveal(treeRef);
 
@@ -103,7 +107,9 @@ export function FolderSidebar({
   }, [drives]);
 
   useEffect(() => {
-    void refreshLists(setRecent, setFavorites);
+    void refreshLists(setRecent, setFavorites, (folders) => {
+      onFavoritesChangeRef.current?.(folders);
+    });
   }, [selectedPath]);
 
   useEffect(() => {
@@ -305,7 +311,9 @@ export function FolderSidebar({
               active={cursor === rowIndex(rows, `favorites:${pathKey(folder.path)}`)}
               onOpen={onOpen}
               onHover={onHoverFolder}
-              onFavorite={() => void star(folder, setFavorites, setRecent)}
+              onFavorite={() => void star(folder, setFavorites, setRecent, (folders) => {
+                onFavoritesChangeRef.current?.(folders);
+              })}
               onFolderContextMenu={onFolderContextMenu}
             />
           ))}
@@ -329,7 +337,9 @@ export function FolderSidebar({
               active={cursor === rowIndex(rows, `recent:${pathKey(folder.path)}`)}
               onOpen={onOpen}
               onHover={onHoverFolder}
-              onFavorite={() => void star(folder, setFavorites, setRecent)}
+              onFavorite={() => void star(folder, setFavorites, setRecent, (folders) => {
+                onFavoritesChangeRef.current?.(folders);
+              })}
               onFolderContextMenu={onFolderContextMenu}
             />
           ))}
@@ -358,7 +368,9 @@ export function FolderSidebar({
             onOpen={onOpen}
             onHover={onHoverFolder}
             onToggle={(path) => void toggleNode(path)}
-            onFavorite={(folder) => void star(folder, setFavorites, setRecent)}
+            onFavorite={(folder) => void star(folder, setFavorites, setRecent, (folders) => {
+              onFavoritesChangeRef.current?.(folders);
+            })}
             onFolderContextMenu={onFolderContextMenu}
             hiddenFolderPathKeys={hiddenFolderPathKeys}
           />
@@ -901,6 +913,7 @@ async function revealPath(
 async function refreshLists(
   setRecent: (folders: FolderShortcut[]) => void,
   setFavorites: (folders: FolderShortcut[]) => void,
+  onFavorites?: (folders: FolderShortcut[]) => void,
 ) {
   const [nextRecent, nextFavorites] = await Promise.all([
     invoke<FolderShortcut[]>("recent_folders"),
@@ -908,14 +921,16 @@ async function refreshLists(
   ]);
   setRecent(nextRecent);
   setFavorites(nextFavorites);
+  onFavorites?.(nextFavorites);
 }
 
 async function star(
   folder: FolderShortcut,
   setFavorites: (folders: FolderShortcut[]) => void,
   setRecent: (folders: FolderShortcut[]) => void,
+  onFavorites?: (folders: FolderShortcut[]) => void,
 ) {
   await invoke("toggle_favorite", { path: folder.path, name: folder.name });
-  await refreshLists(setRecent, setFavorites);
+  await refreshLists(setRecent, setFavorites, onFavorites);
 }
 

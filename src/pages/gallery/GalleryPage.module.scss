@@ -316,6 +316,12 @@
     color: var(--pg-icon-drive);
 }
 
+.folderIconFavorite svg,
+.folderIconFavorite svg path {
+    fill: none;
+    stroke: var(--pg-accent);
+}
+
 .serviceFolderIcon {
     overflow: visible;
     color: var(--pg-icon);

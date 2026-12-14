@@ -3,7 +3,7 @@ task_id: TASK-YYYY-NNN
 title: Краткое название
 status: draft
 risk: low
-responsible_agent: frontend-executor
+responsible_agent: low-risk-executor
 base_commit: ""
 allowed_paths: []
 forbidden_paths: []
@@ -27,7 +27,7 @@ tests: []
 | Название | |
 | Статус | `draft` / `approved` / `in_progress` / `verification` / `completed` / `blocked` |
 | Риск | `low` / `medium` / `high` — по **затронутым инвариантам**, не по числу файлов |
-| Ответственный агент | `frontend-executor` / `backend-executor` / read-only агент |
+| Ответственный агент | Для однозначной low-задачи укажите `low-risk-executor` также в frontmatter. Другие роли — `frontend-executor`, `backend-executor` или read-only агент по назначению. |
 | База Git | полный SHA `git rev-parse HEAD` в момент утверждения |
 | Рабочий каталог | `C:\Users\Pavel\Desktop\ImageGrid` (единственный; см. `git-branch-workflow.mdc`) |
 | Ветка исполнения | `feat/*` / `fix/*` / `refactor/*` / `chore/*` / `docs/*` — обычная ветка, не worktree |

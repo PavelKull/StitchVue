@@ -13,6 +13,8 @@ description: "Task list template for feature implementation"
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
+For StitchVue, link each implementation slice to its owner-approved TASK before source, contract, or user-data changes. At acceptance, record the check result and link the evidence beside the ID or in a table keyed by ID. Record outstanding smoke separately. Documentation-only work can link its verified artifact directly.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies)

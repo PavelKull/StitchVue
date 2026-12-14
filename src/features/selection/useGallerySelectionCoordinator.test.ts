@@ -24,6 +24,7 @@ function baseContext(
         unfavoriteBusy: false,
         viewerIndex: null,
         selectionMode,
+        allowSelectionToggle: true,
         selectedCount: 0,
         fileOperationActive: false,
         propertiesPath: null,
@@ -52,7 +53,9 @@ function keyEvent(
         code: init.code ?? key,
         ctrlKey: init.ctrlKey ?? false,
         metaKey: init.metaKey ?? false,
+        altKey: init.altKey ?? false,
         shiftKey: init.shiftKey ?? false,
+        repeat: init.repeat ?? false,
         target: init.target ?? null,
         preventDefault: () => {
             prevented = true;
@@ -130,4 +133,81 @@ test('Delete is ignored while file operation is active', () => {
     const event = keyEvent('Delete');
     processGallerySelectionKeyDown(event, ctx);
     assert.equal(deleted, false);
+});
+
+test('Space in the fullscreen viewer does not enter selection mode', () => {
+    let selectedViewer = false;
+    let mode: boolean | null = null;
+    const ctx = baseContext({
+        viewerIndex: 2,
+        commands: {
+            ...createStubGallerySelectionCommands(),
+            selectViewerPhoto: () => {
+                selectedViewer = true;
+            },
+        },
+        setSelectionMode: (next) => {
+            mode = next;
+        },
+    });
+    const event = keyEvent(' ', { code: 'Space' });
+    const result = processGallerySelectionKeyDown(event, ctx);
+    assert.equal(result, 'handled');
+    assert.equal(selectedViewer, false);
+    assert.equal(mode, null);
+});
+
+test('Space toggles selection mode on and off in the grid', () => {
+    const modes: boolean[] = [];
+    const on = baseContext({
+        viewerIndex: null,
+        selectionMode: false,
+        setSelectionMode: (mode) => {
+            modes.push(mode);
+        },
+    });
+    assert.equal(
+        processGallerySelectionKeyDown(keyEvent(' ', { code: 'Space' }), on),
+        'handled',
+    );
+    const off = baseContext({
+        viewerIndex: null,
+        selectionMode: true,
+        setSelectionMode: (mode) => {
+            modes.push(mode);
+        },
+    });
+    assert.equal(
+        processGallerySelectionKeyDown(keyEvent(' ', { code: 'Space' }), off),
+        'handled',
+    );
+    assert.deepEqual(modes, [true, false]);
+});
+
+test('Holding Space does not toggle selection again', () => {
+    let calls = 0;
+    const ctx = baseContext({
+        setSelectionMode: () => {
+            calls += 1;
+        },
+    });
+    const result = processGallerySelectionKeyDown(
+        keyEvent(' ', { code: 'Space', repeat: true }),
+        ctx,
+    );
+    assert.equal(result, 'handled');
+    assert.equal(calls, 0);
+});
+
+test('Space does not toggle selection in the trash', () => {
+    let calls = 0;
+    const ctx = baseContext({
+        allowSelectionToggle: false,
+        setSelectionMode: () => {
+            calls += 1;
+        },
+    });
+    const result = processGallerySelectionKeyDown(keyEvent(' ', { code: 'Space' }), ctx);
+    assert.equal(result, 'ignored');
+    assert.equal(calls, 0);
 });

@@ -60,6 +60,8 @@ type BottomControlBarProps = {
     selectionMode: boolean;
     /** When false, hide the mass-select toggle (e.g. inside «Удаленное»). */
     selectionModeAvailable?: boolean;
+    /** false — кнопка видна, но недоступна: в папке нет изображений. */
+    selectionModeEnabled?: boolean;
     onSortKey: (key: SortKey) => void;
     onToggleSelectionMode: () => void;
     onMenuHold?: (hold: boolean) => void;
@@ -88,6 +90,7 @@ export function BottomControlBar({
     sort,
     selectionMode,
     selectionModeAvailable = true,
+    selectionModeEnabled = true,
     onSortKey,
     onToggleSelectionMode,
     onMenuHold,
@@ -421,8 +424,10 @@ export function BottomControlBar({
                             ? t('toolbar.selectOnHint')
                             : t('toolbar.selectOffHint')
                     }
-                    active={selectionMode}
-                    ariaPressed={selectionMode}
+                    disabled={!selectionModeEnabled}
+                    disabledHint={t('toolbar.zoomDisabledHint')}
+                    active={selectionMode && selectionModeEnabled}
+                    ariaPressed={selectionMode && selectionModeEnabled}
                     onClick={onToggleSelectionMode}
                 >
                     <StitchVueIcon

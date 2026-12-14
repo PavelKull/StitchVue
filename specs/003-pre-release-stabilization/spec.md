@@ -6,7 +6,7 @@
 
 **Created**: 2026-10-19
 
-**Status**: Draft — ready for owner review of spec + plan + tasks (no application source in this phase)
+**Status**: Partially implemented. See [package results](./tasks.md#execution-evidence) and [outstanding manual checks](../../docs/stabilization/SMOKE_003.md).
 
 **Input**: Revalidated [`docs/stabilization/BUGS.md`](../../docs/stabilization/BUGS.md) (B-001–B-011, C-001–C-006) + [`docs/stabilization/BUGS_REVALIDATION_REPORT.md`](../../docs/stabilization/BUGS_REVALIDATION_REPORT.md)
 

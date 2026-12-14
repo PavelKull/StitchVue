@@ -15,7 +15,7 @@
 |----|-----------|--------|-------|
 | I1 | События/результаты старой сессии каталога не применяются к новой | confirmed | `directorySession.ts` (`eventSessionIsCurrent`, `keepCurrentSession`); `directorySession.test.ts`; фильтр в `galleryPipelineEvents.ts`; `Pipeline::begin_session` / `index` в `pipeline/mod.rs` |
 | I2 | Порядок и группировка фото — семантика `galleryOrder` | confirmed | `galleryOrder.ts`, `galleryOrder.test.ts`; публикация через `galleryListing.ts` (`publishedListing` + `sortPhotos`) |
-| I3 | Порядок папок — семантика `folderOrder` | confirmed | `src/features/folder/folderOrder.test.ts` (+ модуль рядом) |
+| I3 | Порядок папок — семантика `folderOrder` | confirmed | `src/features/folder/lib/folderOrder.test.ts` (+ модуль рядом) |
 | I4 | Оптимистичное избранное и откат не теряют несвязанные пути | confirmed | `favoriteOptimisticOverlay.ts` и `*Optimistic*.test.ts`; `favoritePathsServerSync.ts` + `.test.ts` |
 | I5 | Пакетное снятие избранного и UI-гейты согласованы | confirmed | `removeFavoritesBatch.ts` + `.test.ts`; `unfavoriteGate.test.ts` |
 | I6 | `run_file_operation` использует claim/complete/abandon; Busy/Replay не маскируют параллельный успех | confirmed (механизм) | `commands::run_file_operation`; `file_ops::{claim,complete,abandon,Action}` |
@@ -33,7 +33,7 @@
 ## Избранное и файлы (деталь I4–I8)
 
 - UI overlay: generation-based clear (`clearFavoriteOverlayIfGeneration` и др.).
-- Backend batch/remove: `remove_favorite_copies_batch`, `remove_favorite_copy`, undo-команды в `lib.rs` / `commands/mod.rs`.
+- Backend batch/remove: `remove_favorite_copies_batch`, `remove_favorite_copy` в `lib.rs` / `commands/mod.rs`. Команды undo зарегистрированы, но in-app undo снятия избранного пока не реализован (`Pipeline::undo_favorite_removal` возвращает ошибку).
 - Локальные имена сервисных папок: `LOCAL_FAVORITES`, `LOCAL_TRASH` в `file_ops/mod.rs`.
 
 ## Сортировка (деталь I2)

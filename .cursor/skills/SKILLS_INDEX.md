@@ -45,7 +45,7 @@ Skills подключаются по описанию в Cursor; **не** выз
 | `speckit-checklist` | Чеклист |
 | `speckit-constitution` | Constitution |
 | `speckit-converge` | Добивка tasks |
-| `speckit-implement` | Реализация по tasks.md |
+| `speckit-implement` | Пункт tasks.md → назначенный исполнитель по sealed TASK → результат проверки |
 | `speckit-taskstoissues` | Issues (deprecated path) |
 
 TASK-рефакторинг: `TASK_HANDOFF.md` + sealed TASK, без SpecKit pipeline.

@@ -31,7 +31,9 @@ import {
   layoutMosaicPublished,
   layoutNeedsAspectRefresh,
   layoutSegmented,
+  mosaicLayoutKey,
   refineSegmentedLayout,
+  sameSegmentedGeometry,
   SEGMENT_SIZE,
   rowAtY,
   rowForIndex,
@@ -39,7 +41,7 @@ import {
   type SegmentedLayout,
 } from "./layout";
 import { GalleryScrollbar } from "./GalleryScrollbar";
-import { compensateHeaderScrollTop, FOLDER_HEADER_TOP_PX } from "./folderHeaderScroll";
+import { useStitchVueGridScroll } from "./useStitchVueGridScroll";
 import {
   cancelPhotoFlip,
   computePhotoFlipMoves,
@@ -51,7 +53,8 @@ import {
 } from "./photoDeleteFlip";
 import { isModalMotionEnabled } from "../../shared/ui/modalMotion";
 import { dispatchViewportScrollMetrics } from "../../features/gallery/lib/viewport/galleryScrollJump";
-import { resolveBottomScrollPad } from "../../features/gallery/lib/viewport/bottomScrollPad";
+import { layoutHeightAboveDock, resolveBottomScrollPad } from "../../features/gallery/lib/viewport/bottomScrollPad";
+import { scrollTopAfterLayoutGrowth } from "../../features/gallery/lib/viewport/galleryScrollJump";
 import styles from "./StitchVueGrid.module.scss";
 
 export const ZOOM_STEPS = [8, 6, 4, 3, 2, 1.5, 1];
@@ -88,6 +91,8 @@ type StitchVueGridProps = {
   onScrollActivity?: (scrollTop: number) => void;
   /** Ref для программной прокрутки (прыжок): обновляет scrollTop виртуализации без onScroll. */
   galleryViewportScrollSyncRef?: RefObject<((scrollTop: number) => void) | null>;
+  /** Пока true, рост рядов оставляет прокрутку у нижнего края. */
+  pinScrollToEndRef?: RefObject<boolean>;
   onOpen: (index: number) => void;
   onHoverPhoto?: (index: number, inside: boolean) => void;
   onToggleSelect?: (index: number) => void;
@@ -157,6 +162,7 @@ export function StitchVueGrid({
   onGeometryRange,
   onScrollActivity,
   galleryViewportScrollSyncRef,
+  pinScrollToEndRef,
   onOpen,
   onHoverPhoto,
   onToggleSelect,
@@ -314,94 +320,45 @@ export function StitchVueGrid({
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const node = folderHeaderInnerRef.current;
-    if (!node || !folderHeader) {
-      setNaturalHeaderHeight(0);
-      return;
-    }
-    const measure = () => {
-      setNaturalHeaderHeight(node.offsetHeight);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [folderHeader, folderHeaderKey]);
+  const layoutWidth =
+    layoutWidthFreeze != null && layoutWidthFreeze > 0 ? layoutWidthFreeze : width;
+  const layoutHeight =
+    layoutHeightFreeze != null && layoutHeightFreeze > 0
+      ? layoutHeightFreeze
+      : height;
+  const layoutVersionKey = `${directoryKey ?? ""}:${orderStamp}:${layoutWidth}:${layoutHeight}:${rowsPerScreen}:${fit}:${layoutMode}`;
+  const geometryKey = GEOMETRY_FIRST_LAYOUT
+    ? layoutMode === "grid"
+      ? `${layoutVersionKey}:${files.length}`
+      : layoutVersionKey
+    : `${layoutVersionKey}:${files.length}:${metaVersion}`;
+  geometryKeyRef.current = geometryKey;
+  layoutHeaderOffsetRef.current = layoutHeaderOffset;
 
-  useLayoutEffect(() => {
-    if (folderHeaderExiting) {
-      if (!animateHeaderHeight) {
-        setClipHeaderHeight(0);
-        return;
-      }
-      if (naturalHeaderHeight <= 0) {
-        setClipHeaderHeight(0);
-        return;
-      }
-      setClipHeaderHeight((prev) => {
-        if (prev === 0) {
-          return naturalHeaderHeight;
-        }
-        return 0;
-      });
-      return;
-    }
-    setClipHeaderHeight(naturalHeaderHeight);
-  }, [animateHeaderHeight, folderHeaderExiting, naturalHeaderHeight]);
-
-  useEffect(() => {
-    if (!folderHeaderExiting || !animateHeaderHeight || naturalHeaderHeight <= 0) {
-      return;
-    }
-    if (clipHeaderHeight !== naturalHeaderHeight) {
-      return;
-    }
-    const frame = requestAnimationFrame(() => {
-      setClipHeaderHeight(0);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [folderHeaderExiting, animateHeaderHeight, clipHeaderHeight, naturalHeaderHeight]);
-
-  const syncLayoutHeaderOffset = () => {
-    const shell = folderHeaderShellRef.current;
-    if (!shell || !folderHeader) {
-      setLayoutHeaderOffset(0);
-      return;
-    }
-    setLayoutHeaderOffset(shell.getBoundingClientRect().height);
-  };
-
-  useLayoutEffect(() => {
-    syncLayoutHeaderOffset();
-  }, [folderHeader, folderHeaderKey, clipHeaderHeight, naturalHeaderHeight, folderHeaderExiting]);
-
-  useEffect(() => {
-    if (!folderHeader || !animateHeaderHeight) {
-      return;
-    }
-    let active = true;
-    let frame = 0;
-    const loop = () => {
-      if (!active) {
-        return;
-      }
-      syncLayoutHeaderOffset();
-      frame = window.requestAnimationFrame(loop);
-    };
-    frame = window.requestAnimationFrame(loop);
-    const stop = window.setTimeout(() => {
-      active = false;
-      window.cancelAnimationFrame(frame);
-      syncLayoutHeaderOffset();
-      onHeaderMorphEndRef.current?.();
-    }, FOLDER_HEADER_MORPH_MS + 48);
-    return () => {
-      active = false;
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(stop);
-    };
-  }, [folderHeader, animateHeaderHeight, folderHeaderExiting, naturalHeaderHeight, clipHeaderHeight]);
+  const syncLayoutHeaderOffset = useStitchVueGridScroll({
+    viewportRef,
+    folderHeaderShellRef,
+    folderHeaderInnerRef,
+    folderHeader,
+    folderHeaderKey,
+    animateHeaderHeight,
+    folderHeaderExiting,
+    naturalHeaderHeight,
+    setNaturalHeaderHeight,
+    clipHeaderHeight,
+    setClipHeaderHeight,
+    setLayoutHeaderOffset,
+    layoutHeaderOffset,
+    lastHeaderHeightForScroll,
+    geometryKeyForHeaderRef,
+    directoryForHeaderRef,
+    pendingOpenBaselineRef,
+    onHeaderMorphEndRef,
+    directoryKey,
+    geometryKey,
+    headerMorphMs: FOLDER_HEADER_MORPH_MS,
+    setScrollTop,
+  });
 
   const photoScrollTop = Math.max(0, scrollTop - layoutHeaderOffset);
 
@@ -475,78 +432,6 @@ export function StitchVueGrid({
     pendingViewportSize.current = null;
   }, [layoutHeightFreeze, layoutWidthFreeze]);
 
-  const layoutWidth =
-    layoutWidthFreeze != null && layoutWidthFreeze > 0 ? layoutWidthFreeze : width;
-  const layoutHeight =
-    layoutHeightFreeze != null && layoutHeightFreeze > 0
-      ? layoutHeightFreeze
-      : height;
-  const layoutVersionKey = `${directoryKey ?? ""}:${orderStamp}:${layoutWidth}:${layoutHeight}:${rowsPerScreen}:${fit}:${layoutMode}`;
-  const geometryKey = GEOMETRY_FIRST_LAYOUT
-    ? layoutMode === "grid"
-      ? `${layoutVersionKey}:${files.length}`
-      : layoutVersionKey
-    : `${layoutVersionKey}:${files.length}:${metaVersion}`;
-  geometryKeyRef.current = geometryKey;
-  layoutHeaderOffsetRef.current = layoutHeaderOffset;
-
-  useLayoutEffect(() => {
-    const node = viewportRef.current;
-    if (!node) {
-      return;
-    }
-    const next = layoutHeaderOffset;
-    const previous = lastHeaderHeightForScroll.current;
-    const directoryChanged = directoryForHeaderRef.current !== directoryKey;
-    if (directoryChanged) {
-      directoryForHeaderRef.current = directoryKey;
-      geometryKeyForHeaderRef.current = geometryKey;
-      lastHeaderHeightForScroll.current = next;
-      pendingOpenBaselineRef.current = true;
-      return;
-    }
-    const geometryChanged = geometryKeyForHeaderRef.current !== geometryKey;
-    geometryKeyForHeaderRef.current = geometryKey;
-    if (geometryChanged) {
-      lastHeaderHeightForScroll.current = next;
-      pendingOpenBaselineRef.current = false;
-      return;
-    }
-    if (pendingOpenBaselineRef.current) {
-      lastHeaderHeightForScroll.current = next;
-      if (node.scrollTop > FOLDER_HEADER_TOP_PX) {
-        pendingOpenBaselineRef.current = false;
-      } else {
-        if (node.scrollTop !== 0) {
-          node.scrollTop = 0;
-          setScrollTop(0);
-        }
-        if (!folderHeader || next > 0 || previous === next) {
-          pendingOpenBaselineRef.current = false;
-        }
-        return;
-      }
-    }
-    if (previous === next) {
-      return;
-    }
-    if (animateHeaderHeight) {
-      lastHeaderHeightForScroll.current = next;
-      if (node.scrollTop <= FOLDER_HEADER_TOP_PX) {
-        node.scrollTop = 0;
-        setScrollTop(0);
-      }
-      return;
-    }
-    const maxScroll = Math.max(0, node.scrollHeight - node.clientHeight);
-    const top = compensateHeaderScrollTop(node.scrollTop, previous, next, maxScroll);
-    lastHeaderHeightForScroll.current = next;
-    if (node.scrollTop !== top) {
-      node.scrollTop = top;
-    }
-    setScrollTop(node.scrollTop);
-  }, [layoutHeaderOffset, animateHeaderHeight, directoryKey, geometryKey, folderHeader]);
-
   const sized = layoutWidth > 0 && layoutHeight > 0 && files.length > 0;
   const geometryRange = sized
     ? firstGeometryRange(layoutWidth, layoutHeight, rowsPerScreen, files.length)
@@ -566,6 +451,12 @@ export function StitchVueGrid({
     );
 
   let paintedLayout = layout;
+  let pendingLayout: SegmentedLayout | null = null;
+  const stageLayout = (next: SegmentedLayout) => {
+    pendingLayout = next;
+    paintedLayout = next;
+    layoutRef.current = next;
+  };
   if (geometryPublished && sized) {
     const mosaicInputKey = `${layoutMode}:${metaVersion}:${files.length}:${listingComplete ? 1 : 0}:${failedVersion}`;
     const skipMosaic = !keyChanged && mosaicInputRef.current === mosaicInputKey;
@@ -574,6 +465,7 @@ export function StitchVueGrid({
       layoutRef.current = layout;
     } else {
       const slots = files.map((file) => trustedAspect(file, meta, failed));
+      const carried = keyChanged ? null : layoutRef.current;
       const next =
         layoutMode === "columns"
           ? layoutColumnsPublished(
@@ -581,7 +473,7 @@ export function StitchVueGrid({
               layoutWidth,
               layoutHeight,
               rowsPerScreen,
-              keyChanged ? null : layoutRef.current,
+              carried,
               listingComplete,
               fit,
             )
@@ -591,31 +483,80 @@ export function StitchVueGrid({
               layoutHeight,
               rowsPerScreen,
               fit,
-              keyChanged ? null : layoutRef.current,
+              carried,
               listingComplete,
             );
       mosaicInputRef.current = mosaicInputKey;
-      layoutRef.current = next;
-      paintedLayout = next;
-      if (next !== layout) {
-        setBuiltKey(geometryKey);
-        setLayout(next);
-      }
+      stageLayout(next);
     }
   } else if (!keyChanged && !aspectRefresh) {
     layoutRef.current = layout;
   } else if (sized) {
-    paintedLayout = layoutSegmented(
-      files.map((file) => aspectOf(file, meta)),
-      layoutWidth,
-      layoutHeight,
-      rowsPerScreen,
-      fit,
-      layoutMode,
+    stageLayout(
+      layoutSegmented(
+        files.map((file) => aspectOf(file, meta)),
+        layoutWidth,
+        layoutHeight,
+        rowsPerScreen,
+        fit,
+        layoutMode,
+      ),
     );
-    layoutRef.current = paintedLayout;
-    setBuiltKey(geometryKey);
-    setLayout(paintedLayout);
+  }
+
+  const shortViewport = layoutHeightAboveDock(
+    layoutHeight,
+    paintedLayout.height,
+    bottomOverlayReserve,
+  );
+  if (shortViewport != null && sized) {
+    const aspects = files.map((file) =>
+      geometryPublished
+        ? trustedAspect(file, meta, failed)
+        : aspectOf(file, meta),
+    );
+    const shortKey = mosaicLayoutKey(layoutWidth, shortViewport, rowsPerScreen, fit);
+    const carried = paintedLayout.layoutKey === shortKey ? paintedLayout : null;
+    const refit =
+      geometryPublished &&
+      (layoutMode === "mosaic" || layoutMode === "columns")
+        ? layoutMode === "columns"
+          ? layoutColumnsPublished(
+              aspects,
+              layoutWidth,
+              shortViewport,
+              rowsPerScreen,
+              carried,
+              listingComplete,
+              fit,
+            )
+          : layoutMosaicPublished(
+              aspects,
+              layoutWidth,
+              shortViewport,
+              rowsPerScreen,
+              fit,
+              carried,
+              listingComplete,
+            )
+        : layoutSegmented(
+            files.map((file) => aspectOf(file, meta)),
+            layoutWidth,
+            shortViewport,
+            rowsPerScreen,
+            fit,
+            layoutMode,
+          );
+    stageLayout(refit);
+  }
+  if (pendingLayout) {
+    const settled = sameSegmentedGeometry(layout, pendingLayout) ? layout : pendingLayout;
+    paintedLayout = settled;
+    layoutRef.current = settled;
+    if (settled !== layout) {
+      setBuiltKey(geometryKey);
+      setLayout(settled);
+    }
   }
 
   useLayoutEffect(() => {
@@ -658,13 +599,18 @@ export function StitchVueGrid({
     }
     const anchor = anchorRef.current;
     const row = rowForIndex(current, anchor.index);
-    if (!row) {
+    const anchorScrollTop = row
+      ? layoutHeaderOffset + row.top + anchor.fraction * row.height - node.clientHeight / 2
+      : node.scrollTop;
+    if (!row && pinScrollToEndRef?.current !== true) {
       return;
     }
-    node.scrollTop = Math.max(
-      0,
-      layoutHeaderOffset + row.top + anchor.fraction * row.height - node.clientHeight / 2,
-    );
+    node.scrollTop = scrollTopAfterLayoutGrowth({
+      pinToEnd: pinScrollToEndRef?.current === true,
+      scrollHeight: node.scrollHeight,
+      clientHeight: node.clientHeight,
+      anchorScrollTop,
+    });
     setScrollTop(node.scrollTop);
   }, [geometryKey, directoryKey]);
 
@@ -694,12 +640,15 @@ export function StitchVueGrid({
       if (!folderChanged && layoutKey.current !== "") {
         const anchor = anchorRef.current;
         const row = rowForIndex(current, anchor.index);
-        if (row) {
-          viewport.scrollTop = Math.max(
-            0,
-            layoutHeaderOffsetRef.current + row.top + anchor.fraction * row.height - viewport.clientHeight / 2,
-          );
-        }
+        const anchorScrollTop = row
+          ? layoutHeaderOffsetRef.current + row.top + anchor.fraction * row.height - viewport.clientHeight / 2
+          : viewport.scrollTop;
+        viewport.scrollTop = scrollTopAfterLayoutGrowth({
+          pinToEnd: pinScrollToEndRef?.current === true,
+          scrollHeight: viewport.scrollHeight,
+          clientHeight: viewport.clientHeight,
+          anchorScrollTop,
+        });
       }
       layoutKey.current = liveGeometryKey;
     }
@@ -784,8 +733,13 @@ export function StitchVueGrid({
     }
     layoutRef.current = refined.layout;
     const node = viewportRef.current;
-    if (node && refined.scrollDelta !== 0) {
-      node.scrollTop = Math.max(0, node.scrollTop + refined.scrollDelta);
+    if (node && (refined.scrollDelta !== 0 || pinScrollToEndRef?.current === true)) {
+      node.scrollTop = scrollTopAfterLayoutGrowth({
+        pinToEnd: pinScrollToEndRef?.current === true,
+        scrollHeight: node.scrollHeight,
+        clientHeight: node.clientHeight,
+        anchorScrollTop: node.scrollTop + refined.scrollDelta,
+      });
       setScrollTop(node.scrollTop);
     }
     setLayout(refined.layout);

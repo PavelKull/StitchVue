@@ -112,6 +112,7 @@
     "tileFallbackFormat": "Image",
     "scrollbarAria": "Photo gallery scrollbar",
     "scrollToBottomAria": "Go to end of folder",
+    "folderShortcutUnavailable": "This folder is unavailable",
     "scrollToTopAria": "Go to start of folder",
     "selectFileAria": "Select {{name}}",
     "deselectFileAria": "Deselect {{name}}",
@@ -233,7 +234,9 @@
     "interface": {
       "heading": "Interface",
       "language": "Language",
-      "languageHint": "Choose the interface language.",
+      "appearance": "Appearance",
+      "showLeftNavigation": "Show the left navigation panel",
+      "showTopNavigation": "Show the top navigation bar",
       "panelsPeekOnEdge": "Show panels when the pointer is near the window edge",
       "panelsPeekHint": "Unpinned panels appear when the pointer is near the window edge.",
       "rememberPanelsPinned": "Remember pinned panels",
