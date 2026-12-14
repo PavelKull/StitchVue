@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatReleaseNotes, previousReleaseTag } from "./release-notes.mjs";
+import { formatReleaseNotes, notesForTag, previousReleaseTag } from "./release-notes.mjs";
 
 test("groups user-facing commits and skips internal ones", () => {
   const notes = formatReleaseNotes("v0.1.5", [
@@ -33,6 +33,15 @@ test("groups user-facing commits and skips internal ones", () => {
 test("uses a short line when the tag has no user-facing commits", () => {
   const notes = formatReleaseNotes("0.1.2", ["chore(release): bump version to 0.1.2", "test: pin locale"]);
   assert.equal(notes, "Что нового в 0.1.2\n\nНебольшие внутренние улучшения.");
+});
+
+test("0.1.8 dialog lists the home-screen and navigation changes", () => {
+  const notes = notesForTag("v0.1.8");
+  assert.match(notes, /^Что нового в 0\.1\.8/);
+  assert.match(notes, /выбрать папку, добавить её на главный экран и отметить избранной/);
+  assert.match(notes, /верхнюю панель навигации можно отключить/);
+  assert.match(notes, /левую панель навигации можно отключить/);
+  assert.match(notes, /от новых к старым/);
 });
 
 test("picks the newest older semver tag", () => {
