@@ -355,5 +355,6 @@ export function useGalleryScrollJump({
         commitScrollJump,
         notifyGalleryScrollTop,
         clearPendingScrollToEnd,
+        pinScrollToEndRef: pendingScrollToEndRef,
     };
 }

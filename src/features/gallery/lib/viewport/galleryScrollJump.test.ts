@@ -4,6 +4,7 @@ import {
     computeScrollJumpState,
     emptyScrollJumpState,
     scrollJumpStatesEqual,
+    scrollTopAfterLayoutGrowth,
 } from './galleryScrollJump.ts';
 
 test('empty scroll jump state', () => {
@@ -89,5 +90,26 @@ test('scrollJumpStatesEqual', () => {
             { canScroll: true, pointUp: false },
         ),
         false,
+    );
+});
+
+test('layout growth stays at the end while a downward jump is held', () => {
+    assert.equal(
+        scrollTopAfterLayoutGrowth({
+            pinToEnd: true,
+            scrollHeight: 2400,
+            clientHeight: 800,
+            anchorScrollTop: 900,
+        }),
+        1600,
+    );
+    assert.equal(
+        scrollTopAfterLayoutGrowth({
+            pinToEnd: false,
+            scrollHeight: 2400,
+            clientHeight: 800,
+            anchorScrollTop: 900,
+        }),
+        900,
     );
 });

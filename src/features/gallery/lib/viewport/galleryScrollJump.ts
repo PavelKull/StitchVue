@@ -155,6 +155,19 @@ export function scrollMax(
     return Math.max(0, scrollHeight - clientHeight);
 }
 
+/** Пока прыжок вниз удерживает низ, рост раскладки не возвращает вид к якорю строки. */
+export function scrollTopAfterLayoutGrowth(input: {
+    pinToEnd: boolean;
+    scrollHeight: number;
+    clientHeight: number;
+    anchorScrollTop: number;
+}): number {
+    if (input.pinToEnd) {
+        return scrollMax(input.scrollHeight, input.clientHeight);
+    }
+    return Math.max(0, input.anchorScrollTop);
+}
+
 export function isAtScrollBottom(
     scrollTop: number,
     max: number,

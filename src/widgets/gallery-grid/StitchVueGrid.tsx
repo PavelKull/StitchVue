@@ -52,6 +52,7 @@ import {
 import { isModalMotionEnabled } from "../../shared/ui/modalMotion";
 import { dispatchViewportScrollMetrics } from "../../features/gallery/lib/viewport/galleryScrollJump";
 import { layoutHeightAboveDock, resolveBottomScrollPad } from "../../features/gallery/lib/viewport/bottomScrollPad";
+import { scrollTopAfterLayoutGrowth } from "../../features/gallery/lib/viewport/galleryScrollJump";
 import styles from "./StitchVueGrid.module.scss";
 
 export const ZOOM_STEPS = [8, 6, 4, 3, 2, 1.5, 1];
@@ -88,6 +89,8 @@ type StitchVueGridProps = {
   onScrollActivity?: (scrollTop: number) => void;
   /** Ref для программной прокрутки (прыжок): обновляет scrollTop виртуализации без onScroll. */
   galleryViewportScrollSyncRef?: RefObject<((scrollTop: number) => void) | null>;
+  /** Пока true, рост рядов оставляет прокрутку у нижнего края. */
+  pinScrollToEndRef?: RefObject<boolean>;
   onOpen: (index: number) => void;
   onHoverPhoto?: (index: number, inside: boolean) => void;
   onToggleSelect?: (index: number) => void;
@@ -157,6 +160,7 @@ export function StitchVueGrid({
   onGeometryRange,
   onScrollActivity,
   galleryViewportScrollSyncRef,
+  pinScrollToEndRef,
   onOpen,
   onHoverPhoto,
   onToggleSelect,
@@ -586,13 +590,18 @@ export function StitchVueGrid({
     }
     const anchor = anchorRef.current;
     const row = rowForIndex(current, anchor.index);
-    if (!row) {
+    const anchorScrollTop = row
+      ? layoutHeaderOffset + row.top + anchor.fraction * row.height - node.clientHeight / 2
+      : node.scrollTop;
+    if (!row && pinScrollToEndRef?.current !== true) {
       return;
     }
-    node.scrollTop = Math.max(
-      0,
-      layoutHeaderOffset + row.top + anchor.fraction * row.height - node.clientHeight / 2,
-    );
+    node.scrollTop = scrollTopAfterLayoutGrowth({
+      pinToEnd: pinScrollToEndRef?.current === true,
+      scrollHeight: node.scrollHeight,
+      clientHeight: node.clientHeight,
+      anchorScrollTop,
+    });
     setScrollTop(node.scrollTop);
   }, [geometryKey, directoryKey]);
 
@@ -622,12 +631,15 @@ export function StitchVueGrid({
       if (!folderChanged && layoutKey.current !== "") {
         const anchor = anchorRef.current;
         const row = rowForIndex(current, anchor.index);
-        if (row) {
-          viewport.scrollTop = Math.max(
-            0,
-            layoutHeaderOffsetRef.current + row.top + anchor.fraction * row.height - viewport.clientHeight / 2,
-          );
-        }
+        const anchorScrollTop = row
+          ? layoutHeaderOffsetRef.current + row.top + anchor.fraction * row.height - viewport.clientHeight / 2
+          : viewport.scrollTop;
+        viewport.scrollTop = scrollTopAfterLayoutGrowth({
+          pinToEnd: pinScrollToEndRef?.current === true,
+          scrollHeight: viewport.scrollHeight,
+          clientHeight: viewport.clientHeight,
+          anchorScrollTop,
+        });
       }
       layoutKey.current = liveGeometryKey;
     }
@@ -712,8 +724,13 @@ export function StitchVueGrid({
     }
     layoutRef.current = refined.layout;
     const node = viewportRef.current;
-    if (node && refined.scrollDelta !== 0) {
-      node.scrollTop = Math.max(0, node.scrollTop + refined.scrollDelta);
+    if (node && (refined.scrollDelta !== 0 || pinScrollToEndRef?.current === true)) {
+      node.scrollTop = scrollTopAfterLayoutGrowth({
+        pinToEnd: pinScrollToEndRef?.current === true,
+        scrollHeight: node.scrollHeight,
+        clientHeight: node.clientHeight,
+        anchorScrollTop: node.scrollTop + refined.scrollDelta,
+      });
       setScrollTop(node.scrollTop);
     }
     setLayout(refined.layout);

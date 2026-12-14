@@ -1409,6 +1409,7 @@ export function GalleryPage() {
         commitScrollJump,
         notifyGalleryScrollTop,
         clearPendingScrollToEnd,
+        pinScrollToEndRef,
     } = useGalleryScrollJump({
         viewportRef: photoGridViewportRef,
         syncViewportScrollTopRef: galleryViewportScrollSyncRef,
@@ -3659,6 +3660,7 @@ export function GalleryPage() {
                     onVisible={reportVisible}
                     onGeometryRange={reportGeometry}
                     onScrollActivity={reportGalleryScrollActivity}
+                    pinScrollToEndRef={pinScrollToEndRef}
                     onOpen={(index) => {
                         const file = orderedRef.current[index];
                         if (file) {
