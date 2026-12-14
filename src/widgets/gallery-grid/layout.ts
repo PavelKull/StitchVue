@@ -122,9 +122,9 @@ export function layoutGallery(
   const hTarget = (viewportHeight / rowsPerScreen) * MOSAIC_SCALE;
   const aspectSum = aspects.reduce((total, aspect) => total + aspect, 0);
   // Короткий список нельзя растянуть на всю ширину: ряд вышел бы выше окна.
-  // Высота остаётся от зума, полоса прижата к левому краю, как обычный ряд.
+  // Рост не сбрасываем к клетке зума — останавливаем на высоте окна.
   if (galleryTail && aspectSum > 0 && width / aspectSum > viewportHeight) {
-    return placeShortMosaic(aspects, indexOffset, width, hTarget, viewportHeight);
+    return placeShortMosaic(aspects, indexOffset, width, viewportHeight);
   }
   const breaks = chooseBreaks(aspects, width, viewportHeight, hTarget, fit, galleryTail);
   const rows: GalleryRow[] = [];
@@ -699,10 +699,9 @@ function placeShortMosaic(
   aspects: number[],
   indexOffset: number,
   width: number,
-  hTarget: number,
   viewportHeight: number,
 ): GalleryLayout {
-  const rowHeight = Math.min(hTarget, viewportHeight);
+  const rowHeight = viewportHeight;
   const rows: GalleryRow[] = [];
   let top = 0;
   let start = 0;

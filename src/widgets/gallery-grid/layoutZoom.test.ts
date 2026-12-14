@@ -20,18 +20,21 @@ test("one mosaic photo follows zoom when its full-width height already fits the 
   }
 });
 
-test("a few photos that cannot fill the width stay at the zoom height and start at the left", () => {
-  const laid = layoutGallery([0.5, 0.5, 0.5], 1600, 800, 4, 0, "mosaic");
-  assert.equal(laid.rows.length, 1);
-  const row = laid.rows[0];
-  const target = Math.round((800 / 4) * 1.02);
-  assert.equal(row.height, target);
-  assert.ok(row.height < 800);
+test("three photos keep the window height instead of shrinking to the zoom cell", () => {
+  const four = layoutGallery([0.5, 0.5, 0.5, 0.5], 1600, 800, 4, 0, "mosaic");
+  const three = layoutGallery([0.5, 0.5, 0.5], 1600, 800, 4, 0, "mosaic");
+  assert.equal(three.rows.length, 1);
+  const row = three.rows[0];
+  assert.equal(row.height, 800);
+  assert.ok(row.height >= four.rows[0].height);
   const span = row.tiles[row.tiles.length - 1].x + row.tiles[row.tiles.length - 1].width - row.tiles[0].x;
   assert.ok(span < 1600);
   assert.equal(row.tiles[0].x, 0);
   assert.equal(row.top, 0);
   assert.equal(row.tiles.length, 3);
+  for (const rows of [8, 4, 1]) {
+    assert.equal(layoutGallery([0.5, 0.5, 0.5], 1600, 800, rows, 0, "mosaic").rows[0].height, 800);
+  }
 });
 
 test("a multi-photo mosaic row stays full width", () => {
