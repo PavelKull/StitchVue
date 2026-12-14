@@ -120,6 +120,12 @@ export function layoutGallery(
   }
 
   const hTarget = (viewportHeight / rowsPerScreen) * MOSAIC_SCALE;
+  const aspectSum = aspects.reduce((total, aspect) => total + aspect, 0);
+  // Короткий список нельзя растянуть на всю ширину: ряд вышел бы выше окна.
+  // Держим высоту зума и центрируем полосу, длинную папку не трогаем.
+  if (galleryTail && aspectSum > 0 && width / aspectSum > viewportHeight) {
+    return placeShortMosaic(aspects, indexOffset, width, hTarget, viewportHeight);
+  }
   const breaks = chooseBreaks(aspects, width, viewportHeight, hTarget, fit, galleryTail);
   const rows: GalleryRow[] = [];
   let top = 0;
@@ -687,6 +693,53 @@ function chosenHeight(natural: number, hTarget: number, viewportHeight: number, 
 
 function widthSafe(natural: number, hTarget: number): number {
   return hTarget > 0 ? hTarget : natural;
+}
+
+function placeShortMosaic(
+  aspects: number[],
+  indexOffset: number,
+  width: number,
+  hTarget: number,
+  viewportHeight: number,
+): GalleryLayout {
+  const rowHeight = Math.min(hTarget, viewportHeight);
+  const rows: GalleryRow[] = [];
+  let top = 0;
+  let start = 0;
+  while (start < aspects.length) {
+    let count = 0;
+    let used = 0;
+    while (start + count < aspects.length) {
+      const tileWidth = rowHeight * aspects[start + count];
+      if (count > 0 && used + tileWidth > width) {
+        break;
+      }
+      used += Math.min(width, tileWidth);
+      count += 1;
+      if (tileWidth >= width) {
+        break;
+      }
+    }
+    const slice = aspects.slice(start, start + count);
+    let height = rowHeight;
+    const rawWidths = slice.map((aspect) => Math.max(1, Math.round(height * aspect)));
+    if (slice.length === 1 && rawWidths[0] > width) {
+      height = Math.min(rowHeight, width / slice[0]);
+      rawWidths[0] = Math.max(1, Math.round(height * slice[0]));
+    }
+    const content = rawWidths.reduce((total, tileWidth) => total + tileWidth, 0);
+    let x = Math.max(0, Math.round((width - content) / 2));
+    const tiles = rawWidths.map((tileWidth, index) => {
+      const tile = { index: indexOffset + start + index, x, width: Math.min(width, tileWidth) };
+      x += tile.width;
+      return tile;
+    });
+    const roundedHeight = Math.round(height);
+    rows.push({ top, height: roundedHeight, tiles });
+    top += roundedHeight;
+    start += count;
+  }
+  return { height: top, rows };
 }
 
 function placeRow(
