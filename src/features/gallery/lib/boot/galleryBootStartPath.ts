@@ -5,11 +5,16 @@ export type GalleryBootNoticeKey =
 export type GalleryBootStartPathResult = {
     startPath: string | null;
     noticeKey: GalleryBootNoticeKey | null;
+    /**
+     * Путь уже мёртвый. Его нужно забыть, иначе тост повторится
+     * на каждом запуске, пока пользователь остаётся на главном экране.
+     */
+    dropLastFolder: boolean;
 };
 
 /**
- * Resolves the folder to open on app boot from preferences + session memory.
- * IPC accessibility check is injected so tests stay pure.
+ * Какую папку открыть при старте по настройке и запомненному пути.
+ * Проверка доступности передаётся снаружи, чтобы функция оставалась чистой.
  */
 export async function resolveGalleryBootStartPath(
     rememberLastFolder: boolean,
@@ -17,18 +22,27 @@ export async function resolveGalleryBootStartPath(
     isDirectoryAccessible: (path: string) => Promise<boolean>,
 ): Promise<GalleryBootStartPathResult> {
     if (!rememberLastFolder || !lastFolderPath) {
-        return { startPath: null, noticeKey: null };
+        return { startPath: null, noticeKey: null, dropLastFolder: false };
     }
     try {
         const ok = await isDirectoryAccessible(lastFolderPath);
         if (ok) {
-            return { startPath: lastFolderPath, noticeKey: null };
+            return {
+                startPath: lastFolderPath,
+                noticeKey: null,
+                dropLastFolder: false,
+            };
         }
         return {
             startPath: null,
             noticeKey: 'gallery.bootLastFolderUnavailable',
+            dropLastFolder: true,
         };
     } catch {
-        return { startPath: null, noticeKey: 'gallery.bootLastFolderFailed' };
+        return {
+            startPath: null,
+            noticeKey: 'gallery.bootLastFolderFailed',
+            dropLastFolder: false,
+        };
     }
 }

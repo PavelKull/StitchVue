@@ -35,6 +35,7 @@ import {
   loadGallerySessionMemory,
   resolveInitialLayoutMode,
   resolveInitialRowsPerScreen,
+  forgetGalleryLastFolderPath,
   saveGallerySessionMemory,
   validateRowsPerScreen,
 } from "./gallerySessionMemory.ts";
@@ -234,6 +235,20 @@ describe("settingsPreferences", () => {
     assert.equal(memory.lastFolderPath, "C:\\fixture\\album");
     assert.equal(memory.lastLayoutMode, "mosaic");
     assert.equal(memory.lastRowsPerScreen, 3);
+  });
+
+  it("forgets only the last folder and keeps layout memory", () => {
+    saveGallerySessionMemory({
+      lastFolderPath: "Z:\\missing",
+      lastLayoutMode: "columns",
+      lastRowsPerScreen: 2,
+    });
+    const next = forgetGalleryLastFolderPath();
+    assert.equal(next.lastFolderPath, undefined);
+    const reloaded = loadGallerySessionMemory();
+    assert.equal(reloaded.lastFolderPath, undefined);
+    assert.equal(reloaded.lastLayoutMode, "columns");
+    assert.equal(reloaded.lastRowsPerScreen, 2);
   });
 
   it("persists a hidden left navigation", () => {

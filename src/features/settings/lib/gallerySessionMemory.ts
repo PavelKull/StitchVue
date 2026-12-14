@@ -66,6 +66,21 @@ export function saveGallerySessionMemory(patch: Partial<GallerySessionMemory>): 
   return next;
 }
 
+/** Убирает только запомненную папку. Раскладка и зум остаются. */
+export function forgetGalleryLastFolderPath(): GallerySessionMemory {
+  const next = loadGallerySessionMemory();
+  if (!next.lastFolderPath) {
+    return next;
+  }
+  delete next.lastFolderPath;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    return next;
+  }
+  return next;
+}
+
 export function clearGallerySessionMemory() {
   try {
     localStorage.removeItem(STORAGE_KEY);

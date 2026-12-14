@@ -4,7 +4,10 @@ import type { OperationNotice } from '../../../selection/lib/fileOperation';
 import { bootToastNotice } from '../../../../shared/ui/noticeChannels';
 import type { DeferredVoid } from '../../lib/viewport/galleryGeometryGate';
 import { resolveGalleryBootStartPath } from '../../lib/boot/galleryBootStartPath';
-import { loadGallerySessionMemory } from '../../../settings/lib/gallerySessionMemory';
+import {
+    forgetGalleryLastFolderPath,
+    loadGallerySessionMemory,
+} from '../../../settings/lib/gallerySessionMemory';
 import { loadPreferences } from '../../../settings/lib/settingsPreferences';
 
 export type UseGalleryBootOptions = {
@@ -36,12 +39,16 @@ export function useGalleryBoot({
             );
             const prefs = loadPreferences();
             const memory = loadGallerySessionMemory();
-            const { startPath, noticeKey } = await resolveGalleryBootStartPath(
-                prefs.rememberLastFolder,
-                memory.lastFolderPath,
-                (path) =>
-                    invoke<boolean>('directory_accessible', { path }),
-            );
+            const { startPath, noticeKey, dropLastFolder } =
+                await resolveGalleryBootStartPath(
+                    prefs.rememberLastFolder,
+                    memory.lastFolderPath,
+                    (path) =>
+                        invoke<boolean>('directory_accessible', { path }),
+                );
+            if (!cancelled && dropLastFolder) {
+                forgetGalleryLastFolderPath();
+            }
             if (!cancelled && noticeKey) {
                 showGalleryToast(bootToastNotice(translate(noticeKey)));
             }

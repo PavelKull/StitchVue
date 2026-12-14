@@ -208,6 +208,7 @@ pub fn bitmap_for_tier(
     } = source;
     let (width, height) =
         crate::metadata::oriented_size(image.width(), image.height(), orientation);
+    trim_codec_padding(&mut image);
     if image.width().max(image.height()) > max_tier {
         image = image.thumbnail(max_tier, max_tier);
     }
@@ -237,6 +238,7 @@ pub fn encode_viewer(source: Source, long_edge: u32) -> Result<ViewerImage, Deco
         orientation,
         icc,
     } = source;
+    trim_codec_padding(&mut image);
     if let Some(transform) = image::metadata::Orientation::from_exif(orientation) {
         image.apply_orientation(transform);
     }
@@ -363,6 +365,7 @@ pub fn render_each(
     if tiers.is_empty() {
         return Ok((width, height, orientation));
     }
+    trim_codec_padding(&mut image);
     let mut ascending: Vec<u32> = tiers.to_vec();
     ascending.sort_unstable();
     ascending.dedup();
@@ -395,7 +398,92 @@ fn shrink(rgb: RgbImage, tier: u32) -> RgbImage {
         .into_rgb8()
 }
 
+/// Нулевая цветность в хвосте JPEG-блока даёт столбец или строку, которые зеленее
+/// картинки. Бывает на встроенном превью и после грубого IDCT. Срезаем только этот
+/// край, не толще блока, и только пока он зеленее пикселей дальше внутрь кадра.
+const CODEC_PAD: u32 = 8;
+
+fn trim_codec_padding(image: &mut DynamicImage) {
+    let DynamicImage::ImageRgb8(rgb) = image else {
+        return;
+    };
+    let width = rgb.width();
+    let height = rgb.height();
+    if width <= CODEC_PAD + 16 || height <= CODEC_PAD + 16 {
+        return;
+    }
+    let right = greener_span(CODEC_PAD, |offset| {
+        column_is_greener(rgb, width - 1 - offset, width - 1 - CODEC_PAD)
+    });
+    let bottom = greener_span(CODEC_PAD, |offset| {
+        row_is_greener(rgb, height - 1 - offset, height - 1 - CODEC_PAD)
+    });
+    if right == 0 && bottom == 0 {
+        return;
+    }
+    let new_width = width - right;
+    let new_height = height - bottom;
+    if new_width < 16 || new_height < 16 {
+        return;
+    }
+    let cropped = image::imageops::crop_imm(rgb, 0, 0, new_width, new_height).to_image();
+    *image = DynamicImage::ImageRgb8(cropped);
+}
+
+fn greener_span(limit: u32, mut is_pad: impl FnMut(u32) -> bool) -> u32 {
+    let mut span = 0u32;
+    while span < limit && is_pad(span) {
+        span += 1;
+    }
+    span
+}
+
+fn column_is_greener(rgb: &RgbImage, x: u32, reference_x: u32) -> bool {
+    if reference_x >= x {
+        return false;
+    }
+    let height = rgb.height();
+    let step = (height / 64).max(1);
+    let mut seen = 0u32;
+    let mut hit = 0u32;
+    let mut y = 0u32;
+    while y < height {
+        seen += 1;
+        if pixel_is_greener(*rgb.get_pixel(x, y), *rgb.get_pixel(reference_x, y)) {
+            hit += 1;
+        }
+        y += step;
+    }
+    seen >= 8 && hit * 5 >= seen * 3
+}
+
+fn row_is_greener(rgb: &RgbImage, y: u32, reference_y: u32) -> bool {
+    if reference_y >= y {
+        return false;
+    }
+    let width = rgb.width();
+    let step = (width / 64).max(1);
+    let mut seen = 0u32;
+    let mut hit = 0u32;
+    let mut x = 0u32;
+    while x < width {
+        seen += 1;
+        if pixel_is_greener(*rgb.get_pixel(x, y), *rgb.get_pixel(x, reference_y)) {
+            hit += 1;
+        }
+        x += step;
+    }
+    seen >= 8 && hit * 5 >= seen * 3
+}
+
+fn pixel_is_greener(edge: image::Rgb<u8>, inner: image::Rgb<u8>) -> bool {
+    let edge_bias = i16::from(edge.0[1]) - i16::from(edge.0[0].max(edge.0[2]));
+    let inner_bias = i16::from(inner.0[1]) - i16::from(inner.0[0].max(inner.0[2]));
+    edge.0[1] >= 80 && edge_bias >= 32 && edge_bias >= inner_bias + 24
+}
+
 fn finish(mut image: DynamicImage, orientation: u8, icc: Option<&[u8]>) -> RgbImage {
+    trim_codec_padding(&mut image);
     if let Some(transform) = image::metadata::Orientation::from_exif(orientation) {
         image.apply_orientation(transform);
     }
@@ -600,6 +688,70 @@ mod tests {
         assert!(embedded_preview_trusted(160, 120, 6, 4000, 3000, 6));
         assert!(!embedded_preview_trusted(160, 120, 1, 4000, 3000, 6));
         assert!(!embedded_preview_trusted(160, 120, 6, 0, 0, 1));
+    }
+
+    #[test]
+    fn green_codec_column_is_cropped_and_photo_size_stays() {
+        let mut rgb = RgbImage::from_pixel(108, 64, image::Rgb([120, 110, 90]));
+        for y in 0..64 {
+            let pixel = if y % 2 == 0 {
+                image::Rgb([133, 252, 158])
+            } else {
+                image::Rgb([0, 140, 0])
+            };
+            rgb.put_pixel(107, y, pixel);
+        }
+        let (photo_w, photo_h, _, bitmap) = bitmap_for_tier(
+            Source {
+                image: DynamicImage::ImageRgb8(rgb),
+                orientation: 1,
+                icc: None,
+            },
+            256,
+        )
+        .unwrap();
+        assert_eq!((photo_w, photo_h), (108, 64));
+        assert_eq!(bitmap.dimensions(), (107, 64));
+        assert_eq!(bitmap.get_pixel(106, 10).0, [120, 110, 90]);
+    }
+
+    #[test]
+    fn green_codec_row_does_not_become_a_side_stripe_after_rotation() {
+        let mut rgb = RgbImage::from_pixel(64, 48, image::Rgb([30, 50, 200]));
+        for x in 0..64 {
+            rgb.put_pixel(x, 47, image::Rgb([0, 140, 0]));
+        }
+        let (_, _, _, bitmap) = bitmap_for_tier(
+            Source {
+                image: DynamicImage::ImageRgb8(rgb),
+                orientation: 8,
+                icc: None,
+            },
+            256,
+        )
+        .unwrap();
+        assert_eq!(bitmap.dimensions(), (47, 64));
+        assert_eq!(bitmap.get_pixel(bitmap.width() - 1, 8).0, [30, 50, 200]);
+    }
+
+    #[test]
+    fn a_wide_green_region_is_not_cropped() {
+        let mut rgb = RgbImage::from_pixel(80, 48, image::Rgb([0, 160, 0]));
+        for y in 0..48 {
+            for x in 0..60 {
+                rgb.put_pixel(x, y, image::Rgb([20, 40, 180]));
+            }
+        }
+        let (_, _, _, bitmap) = bitmap_for_tier(
+            Source {
+                image: DynamicImage::ImageRgb8(rgb),
+                orientation: 1,
+                icc: None,
+            },
+            256,
+        )
+        .unwrap();
+        assert_eq!(bitmap.dimensions(), (80, 48));
     }
 
     #[test]

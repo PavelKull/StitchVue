@@ -35,6 +35,13 @@ test("uses a short line when the tag has no user-facing commits", () => {
   assert.equal(notes, "Что нового в 0.1.2\n\nНебольшие внутренние улучшения.");
 });
 
+test("0.1.9 dialog lists the thumbnail and missing-folder fixes", () => {
+  const notes = notesForTag("v0.1.9");
+  assert.match(notes, /^Что нового в 0\.1\.9/);
+  assert.match(notes, /зелёные полосы/);
+  assert.match(notes, /недоступной папке показывается один раз/);
+});
+
 test("0.1.8 dialog lists the home-screen and navigation changes", () => {
   const notes = notesForTag("v0.1.8");
   assert.match(notes, /^Что нового в 0\.1\.8/);

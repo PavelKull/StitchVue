@@ -6,6 +6,7 @@ test('boot start path skips when remember last folder is off', async () => {
     const result = await resolveGalleryBootStartPath(false, 'C:\\pics', async () => true);
     assert.equal(result.startPath, null);
     assert.equal(result.noticeKey, null);
+    assert.equal(result.dropLastFolder, false);
 });
 
 test('boot start path uses accessible last folder', async () => {
@@ -16,9 +17,10 @@ test('boot start path uses accessible last folder', async () => {
     );
     assert.equal(result.startPath, 'D:\\album');
     assert.equal(result.noticeKey, null);
+    assert.equal(result.dropLastFolder, false);
 });
 
-test('boot start path notices unavailable folder', async () => {
+test('boot start path notices unavailable folder and drops it', async () => {
     const result = await resolveGalleryBootStartPath(
         true,
         'Z:\\missing',
@@ -26,12 +28,14 @@ test('boot start path notices unavailable folder', async () => {
     );
     assert.equal(result.startPath, null);
     assert.equal(result.noticeKey, 'gallery.bootLastFolderUnavailable');
+    assert.equal(result.dropLastFolder, true);
 });
 
-test('boot start path notices failed accessibility check', async () => {
+test('boot start path notices failed accessibility check without dropping the path', async () => {
     const result = await resolveGalleryBootStartPath(true, 'C:\\x', async () => {
         throw new Error('ipc');
     });
     assert.equal(result.startPath, null);
     assert.equal(result.noticeKey, 'gallery.bootLastFolderFailed');
+    assert.equal(result.dropLastFolder, false);
 });
