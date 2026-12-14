@@ -110,8 +110,10 @@
     height: calc(24px * var(--pg-ui-scale));
 }
 
+.star:hover .starGlyph,
 .starGlyphOn {
     color: var(--pg-accent);
+    filter: drop-shadow(0 0 4px var(--pg-accent));
 }
 
 .starOn svg path,

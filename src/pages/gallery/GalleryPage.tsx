@@ -2044,6 +2044,10 @@ export function GalleryPage() {
             const ordered = orderedRef.current.map((file) =>
                 pathKey(file.path),
             );
+            if (ordered.length === 0) {
+                selectionDiag('selectAllImages', { aborted: 'no-images' });
+                return;
+            }
             const directory = pathKey(current.path);
             const countBefore = selectionRef.current.paths.length;
             const next = selectAll(
@@ -3382,8 +3386,12 @@ export function GalleryPage() {
             folderListingBusy);
     const photoGalleryActive = orderedImages.length > 0;
     const topNavPeekEnabled =
-        photoGalleryActive && preferences.panelsPeekOnEdge;
-    const topNavChrome = !topNavPeekEnabled || topNavVisible || topNavPinned;
+        preferences.showTopNavigation &&
+        photoGalleryActive &&
+        preferences.panelsPeekOnEdge;
+    const topNavChrome =
+        preferences.showTopNavigation &&
+        (!topNavPeekEnabled || topNavVisible || topNavPinned);
     const scrollbarBottomOpen = !(
         preferences.panelsPeekOnEdge &&
         !toolbarVisible &&
@@ -3921,6 +3929,7 @@ export function GalleryPage() {
             />
             ) : null}
 
+            {preferences.showTopNavigation ? (
             <div
                 className={styles.topBarDock}
                 data-top-nav-dock="true"
@@ -3942,6 +3951,7 @@ export function GalleryPage() {
                     onFolderContextMenu={folderContext.openFolderPathContextMenu}
                 />
             </div>
+            ) : null}
 
             <div
                 ref={bottomBarDockRef}
@@ -3990,6 +4000,7 @@ export function GalleryPage() {
                             sort={gallerySort}
                             selectionMode={inTrash ? false : selectionMode}
                             selectionModeAvailable={!inTrash}
+                            selectionModeEnabled={view.images.length > 0}
                             settingsButtonRef={settingsTriggerRef}
                             onSortKey={(key) =>
                                 setGallerySort((current) =>
@@ -3998,7 +4009,7 @@ export function GalleryPage() {
                             }
                             onMenuHold={holdToolbarForMenu}
                             onToggleSelectionMode={() => {
-                                if (inTrash) {
+                                if (inTrash || view.images.length === 0) {
                                     return;
                                 }
                                 const next = toggleSelectionModeButton(

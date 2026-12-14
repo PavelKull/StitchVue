@@ -31,7 +31,9 @@ import {
   layoutMosaicPublished,
   layoutNeedsAspectRefresh,
   layoutSegmented,
+  mosaicLayoutKey,
   refineSegmentedLayout,
+  sameSegmentedGeometry,
   SEGMENT_SIZE,
   rowAtY,
   rowForIndex,
@@ -449,6 +451,12 @@ export function StitchVueGrid({
     );
 
   let paintedLayout = layout;
+  let pendingLayout: SegmentedLayout | null = null;
+  const stageLayout = (next: SegmentedLayout) => {
+    pendingLayout = next;
+    paintedLayout = next;
+    layoutRef.current = next;
+  };
   if (geometryPublished && sized) {
     const mosaicInputKey = `${layoutMode}:${metaVersion}:${files.length}:${listingComplete ? 1 : 0}:${failedVersion}`;
     const skipMosaic = !keyChanged && mosaicInputRef.current === mosaicInputKey;
@@ -457,6 +465,7 @@ export function StitchVueGrid({
       layoutRef.current = layout;
     } else {
       const slots = files.map((file) => trustedAspect(file, meta, failed));
+      const carried = keyChanged ? null : layoutRef.current;
       const next =
         layoutMode === "columns"
           ? layoutColumnsPublished(
@@ -464,7 +473,7 @@ export function StitchVueGrid({
               layoutWidth,
               layoutHeight,
               rowsPerScreen,
-              keyChanged ? null : layoutRef.current,
+              carried,
               listingComplete,
               fit,
             )
@@ -474,31 +483,25 @@ export function StitchVueGrid({
               layoutHeight,
               rowsPerScreen,
               fit,
-              keyChanged ? null : layoutRef.current,
+              carried,
               listingComplete,
             );
       mosaicInputRef.current = mosaicInputKey;
-      layoutRef.current = next;
-      paintedLayout = next;
-      if (next !== layout) {
-        setBuiltKey(geometryKey);
-        setLayout(next);
-      }
+      stageLayout(next);
     }
   } else if (!keyChanged && !aspectRefresh) {
     layoutRef.current = layout;
   } else if (sized) {
-    paintedLayout = layoutSegmented(
-      files.map((file) => aspectOf(file, meta)),
-      layoutWidth,
-      layoutHeight,
-      rowsPerScreen,
-      fit,
-      layoutMode,
+    stageLayout(
+      layoutSegmented(
+        files.map((file) => aspectOf(file, meta)),
+        layoutWidth,
+        layoutHeight,
+        rowsPerScreen,
+        fit,
+        layoutMode,
+      ),
     );
-    layoutRef.current = paintedLayout;
-    setBuiltKey(geometryKey);
-    setLayout(paintedLayout);
   }
 
   const shortViewport = layoutHeightAboveDock(
@@ -512,6 +515,8 @@ export function StitchVueGrid({
         ? trustedAspect(file, meta, failed)
         : aspectOf(file, meta),
     );
+    const shortKey = mosaicLayoutKey(layoutWidth, shortViewport, rowsPerScreen, fit);
+    const carried = paintedLayout.layoutKey === shortKey ? paintedLayout : null;
     const refit =
       geometryPublished &&
       (layoutMode === "mosaic" || layoutMode === "columns")
@@ -521,7 +526,7 @@ export function StitchVueGrid({
               layoutWidth,
               shortViewport,
               rowsPerScreen,
-              null,
+              carried,
               listingComplete,
               fit,
             )
@@ -531,7 +536,7 @@ export function StitchVueGrid({
               shortViewport,
               rowsPerScreen,
               fit,
-              null,
+              carried,
               listingComplete,
             )
         : layoutSegmented(
@@ -542,11 +547,15 @@ export function StitchVueGrid({
             fit,
             layoutMode,
           );
-    paintedLayout = refit;
-    layoutRef.current = refit;
-    if (refit !== layout) {
+    stageLayout(refit);
+  }
+  if (pendingLayout) {
+    const settled = sameSegmentedGeometry(layout, pendingLayout) ? layout : pendingLayout;
+    paintedLayout = settled;
+    layoutRef.current = settled;
+    if (settled !== layout) {
       setBuiltKey(geometryKey);
-      setLayout(refit);
+      setLayout(settled);
     }
   }
 

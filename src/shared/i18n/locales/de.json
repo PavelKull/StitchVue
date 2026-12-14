@@ -234,8 +234,9 @@
     "interface": {
       "heading": "Oberfläche",
       "language": "Sprache",
-      "languageHint": "Wählen Sie die Sprache der Benutzeroberfläche.",
+      "appearance": "Darstellung",
       "showLeftNavigation": "Linke Navigationsleiste anzeigen",
+      "showTopNavigation": "Obere Navigationsleiste anzeigen",
       "panelsPeekOnEdge": "Leisten anzeigen, wenn sich der Mauszeiger am Fensterrand befindet",
       "panelsPeekHint": "Nicht angeheftete Leisten erscheinen, wenn sich der Mauszeiger am Fensterrand befindet.",
       "rememberPanelsPinned": "Angeheftete Leisten merken",

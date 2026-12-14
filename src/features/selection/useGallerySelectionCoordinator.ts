@@ -421,9 +421,10 @@ export function useGallerySelectionCoordinator({
                 unfavoriteBusy: unfavoriteGateRef.current.busy,
                 viewerIndex: viewerIndexRef.current,
                 selectionMode: selectionModeRef.current,
-                allowSelectionToggle: !blocksGallerySelectionInServiceFolder(
-                    currentView.serviceRole,
-                ),
+                allowSelectionToggle:
+                    !blocksGallerySelectionInServiceFolder(
+                        currentView.serviceRole,
+                    ) && currentView.images.length > 0,
                 selectedCount: selectionRef.current.paths.length,
                 fileOperationActive: fileOperationRef.current !== null,
                 propertiesPath: propertiesPathRef.current,

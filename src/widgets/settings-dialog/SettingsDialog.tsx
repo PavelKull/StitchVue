@@ -32,6 +32,7 @@ import { copyToClipboard } from "../../shared/lib/copyToClipboard";
 import { Tooltip } from "../../shared/ui/Tooltip";
 import { useAnimatedModal } from "../../shared/ui/useAnimatedModal";
 import { ConfirmMoveDialog } from "../selection-actions/SelectionActions";
+import { SettingsSelect } from "./SettingsSelect";
 import styles from "./SettingsDialog.module.scss";
 
 const APP_ICON = new URL("../../../src-tauri/icons/icon.svg", import.meta.url).href;
@@ -188,6 +189,11 @@ export function SettingsDialog({
       }
       if (confirmReset) {
         setConfirmReset(false);
+        return;
+      }
+      // Сначала закрывается список, затем само окно настроек.
+      if (document.querySelector("[data-settings-select-menu]")) {
+        window.dispatchEvent(new Event("settings-select-dismiss"));
         return;
       }
       onClose();
@@ -465,49 +471,59 @@ function InterfacePanel({
             </label>
           );
         })}
-        <p className={styles.hint}>{t("settings.interface.languageHint")}</p>
       </fieldset>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={preferences.showLeftNavigation}
-          onChange={(event) => onChange({ showLeftNavigation: event.target.checked })}
-        />
-        {t("settings.interface.showLeftNavigation")}
-      </label>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={preferences.panelsPeekOnEdge}
-          onChange={(event) => onChange({ panelsPeekOnEdge: event.target.checked })}
-        />
-        {t("settings.interface.panelsPeekOnEdge")}
-      </label>
-      <p className={styles.hint}>{t("settings.interface.panelsPeekHint")}</p>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={preferences.rememberPanelsPinned}
-          onChange={(event) => onChange({ rememberPanelsPinned: event.target.checked })}
-        />
-        {t("settings.interface.rememberPanelsPinned")}
-      </label>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={preferences.showPhotoDates}
-          onChange={(event) => onChange({ showPhotoDates: event.target.checked })}
-        />
-        {t("settings.interface.showPhotoDates")}
-      </label>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={preferences.animationsEnabled}
-          onChange={(event) => onChange({ animationsEnabled: event.target.checked })}
-        />
-        {t("settings.interface.animations")}
-      </label>
+      <fieldset className={styles.fieldset}>
+        <legend>{t("settings.interface.appearance")}</legend>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.showLeftNavigation}
+            onChange={(event) => onChange({ showLeftNavigation: event.target.checked })}
+          />
+          {t("settings.interface.showLeftNavigation")}
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.showTopNavigation}
+            onChange={(event) => onChange({ showTopNavigation: event.target.checked })}
+          />
+          {t("settings.interface.showTopNavigation")}
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.panelsPeekOnEdge}
+            onChange={(event) => onChange({ panelsPeekOnEdge: event.target.checked })}
+          />
+          {t("settings.interface.panelsPeekOnEdge")}
+        </label>
+        <p className={styles.hint}>{t("settings.interface.panelsPeekHint")}</p>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.rememberPanelsPinned}
+            onChange={(event) => onChange({ rememberPanelsPinned: event.target.checked })}
+          />
+          {t("settings.interface.rememberPanelsPinned")}
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.showPhotoDates}
+            onChange={(event) => onChange({ showPhotoDates: event.target.checked })}
+          />
+          {t("settings.interface.showPhotoDates")}
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={preferences.animationsEnabled}
+            onChange={(event) => onChange({ animationsEnabled: event.target.checked })}
+          />
+          {t("settings.interface.animations")}
+        </label>
+      </fieldset>
     </>
   );
 }
@@ -536,6 +552,10 @@ function PerformancePanel({
   onTtlChange: (preset: string) => void;
 }) {
   const { t } = useTranslation();
+  const limitLabelId = useId();
+  const limitFieldId = useId();
+  const ttlLabelId = useId();
+  const ttlFieldId = useId();
   return (
     <>
       <h3>{t("settings.performance.heading")}</h3>
@@ -554,24 +574,42 @@ function PerformancePanel({
         <button type="button" className={styles.action} disabled={cacheBusy} onClick={onRequestClear}>
           {t("settings.performance.clearCache")}
         </button>
-        <label className={styles.label}>
-          {t("settings.performance.maxSize")}
-          <select value={limitBytes} disabled={cacheBusy} onChange={(event) => onLimitChange(Number(event.target.value))}>
-            <option value={CACHE_LIMITS[0]}>{t("settings.performance.limit512")}</option>
-            <option value={CACHE_LIMITS[1]}>{t("settings.performance.limit1gb")}</option>
-            <option value={CACHE_LIMITS[2]}>{t("settings.performance.limit2gb")}</option>
-            <option value={CACHE_LIMITS[3]}>{t("settings.performance.limit5gb")}</option>
-          </select>
-        </label>
-        <label className={styles.label}>
-          {t("settings.performance.ttlLabel")}
-          <select value={ttlValue} disabled={cacheBusy} onChange={(event) => onTtlChange(event.target.value)}>
-            <option value="3">{t("settings.performance.ttl3")}</option>
-            <option value="7">{t("settings.performance.ttl7")}</option>
-            <option value="30">{t("settings.performance.ttl30")}</option>
-            <option value="never">{t("settings.performance.ttlNever")}</option>
-          </select>
-        </label>
+        <div className={styles.label}>
+          <label id={limitLabelId} htmlFor={limitFieldId}>
+            {t("settings.performance.maxSize")}
+          </label>
+          <SettingsSelect
+            id={limitFieldId}
+            labelledBy={limitLabelId}
+            value={String(limitBytes)}
+            disabled={cacheBusy}
+            options={[
+              { value: String(CACHE_LIMITS[0]), label: t("settings.performance.limit512") },
+              { value: String(CACHE_LIMITS[1]), label: t("settings.performance.limit1gb") },
+              { value: String(CACHE_LIMITS[2]), label: t("settings.performance.limit2gb") },
+              { value: String(CACHE_LIMITS[3]), label: t("settings.performance.limit5gb") },
+            ]}
+            onChange={(next) => onLimitChange(Number(next))}
+          />
+        </div>
+        <div className={styles.label}>
+          <label id={ttlLabelId} htmlFor={ttlFieldId}>
+            {t("settings.performance.ttlLabel")}
+          </label>
+          <SettingsSelect
+            id={ttlFieldId}
+            labelledBy={ttlLabelId}
+            value={ttlValue}
+            disabled={cacheBusy}
+            options={[
+              { value: "3", label: t("settings.performance.ttl3") },
+              { value: "7", label: t("settings.performance.ttl7") },
+              { value: "30", label: t("settings.performance.ttl30") },
+              { value: "never", label: t("settings.performance.ttlNever") },
+            ]}
+            onChange={onTtlChange}
+          />
+        </div>
       </section>
     </>
   );

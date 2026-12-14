@@ -128,6 +128,19 @@ export function TopNavigationBar({
 
         </Tooltip>
 
+        {path !== null ? (
+          <Tooltip text={t("places.thisComputer")}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t("places.thisComputer")}
+              onClick={() => onNavigate(null)}
+            >
+              <StitchVueIcon name="computer" className={styles.icon} />
+            </button>
+          </Tooltip>
+        ) : null}
+
       </div>
 
 

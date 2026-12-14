@@ -315,26 +315,114 @@ $settings-scrollbar-thumb-border: ($settings-scrollbar-hit - $settings-scrollbar
   margin-bottom: 10px;
   font-size: var(--pg-chrome-font-lg);
   color: var(--pg-text-muted);
+}
 
-  select {
+.select {
+  position: relative;
+  width: 100%;
+  max-width: 240px;
+}
+
+.selectTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(44 51 60 / 68%);
+  color: var(--pg-text-primary);
+  font: inherit;
+  font-size: var(--pg-chrome-font-lg);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background var(--pg-transition-fast) ease;
+
+  &:hover:not(:disabled) {
+    background: rgb(44 51 60 / 80%);
+  }
+
+  &:focus-visible {
+    background: rgb(44 51 60 / 86%);
+    outline: 2px solid color-mix(in srgb, var(--pg-accent) 70%, transparent);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.selectValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectChevron {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+  transition: transform 150ms ease;
+
+  svg {
+    display: block;
     width: 100%;
-    max-width: 240px;
-    height: 38px;
-    font-size: var(--pg-chrome-font-lg);
-    padding: 0 10px;
-    border: 0;
-    border-radius: 10px;
-    background: rgb(44 51 60 / 68%);
-    color: var(--pg-text-primary);
-    font: inherit;
-    outline: none;
-    transition: background var(--pg-transition-fast) ease;
+    height: 100%;
+  }
+}
 
-    &:focus-visible {
-      background: rgb(44 51 60 / 86%);
-      outline: 2px solid color-mix(in srgb, var(--pg-accent) 70%, transparent);
-      outline-offset: 1px;
-    }
+.select[data-open="true"] .selectChevron {
+  transform: rotate(180deg);
+}
+
+.selectMenu {
+  position: fixed;
+  z-index: z.$tooltip;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 0;
+  border: 0;
+  border-radius: calc(12px * var(--pg-ui-scale));
+  overflow: hidden;
+  background: rgb(44 51 60);
+  box-shadow:
+    0 0 12px 2px color-mix(in srgb, var(--pg-accent) 88%, transparent),
+    0 0 32px 6px color-mix(in srgb, var(--pg-accent) 48%, transparent),
+    0 0 54px 10px rgb(148 156 166 / 38%);
+}
+
+.selectOption {
+  display: block;
+  width: 100%;
+  padding: calc(8px * var(--pg-ui-scale)) calc(12px * var(--pg-ui-scale));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pg-text-primary);
+  font: inherit;
+  font-size: var(--pg-chrome-font-lg);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover,
+  &[data-active="true"] {
+    background: rgb(0 0 0 / 38%);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--pg-icon-active);
   }
 }
 
@@ -821,7 +909,8 @@ $settings-scrollbar-thumb-border: ($settings-scrollbar-hit - $settings-scrollbar
 @media (prefers-reduced-motion: reduce) {
   .aboutAction,
   .contactCopyIcon,
-  .aboutDisclosureChevron {
+  .aboutDisclosureChevron,
+  .selectChevron {
     transition: none;
   }
 }

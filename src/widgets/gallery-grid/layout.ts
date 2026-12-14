@@ -120,12 +120,8 @@ export function layoutGallery(
   }
 
   const hTarget = (viewportHeight / rowsPerScreen) * MOSAIC_SCALE;
-  const aspectSum = aspects.reduce((total, aspect) => total + aspect, 0);
-  // Короткий список нельзя растянуть на всю ширину: ряд вышел бы выше окна.
-  // Рост не сбрасываем к клетке зума — останавливаем на высоте окна.
-  if (galleryTail && aspectSum > 0 && width / aspectSum > viewportHeight) {
-    return placeShortMosaic(aspects, indexOffset, width, viewportHeight);
-  }
+  // Короткий список идёт в тот же DP, что и длинный. Отдельный раскладчик
+  // на высоту окна раздувал 1–3 кадра и заново гонял layout после каждого restore.
   const breaks = chooseBreaks(aspects, width, viewportHeight, hTarget, fit, galleryTail);
   const rows: GalleryRow[] = [];
   let top = 0;
@@ -133,8 +129,10 @@ export function layoutGallery(
   breaks.forEach((count, rowIndex) => {
     const last = galleryTail && rowIndex === breaks.length - 1;
     const slice = aspects.slice(cursor, cursor + count);
-    // Единственный кадр папки: высота идёт за зумом, не шире ряда и не выше экрана.
+    // Единственный кадр, который и так ниже окна, идёт за зумом.
     const followZoom = aspects.length === 1;
+    // 1–3 кадра не сжимаем к клетке зума, если полный ряд был бы выше окна.
+    const holdCount = aspects.length >= 1 && aspects.length <= 3 ? aspects.length : 0;
     const row = placeRow(
       slice,
       cursor + indexOffset,
@@ -145,6 +143,7 @@ export function layoutGallery(
       fit,
       last,
       followZoom,
+      holdCount,
     );
     rows.push(row);
     top += row.height + (rowIndex < breaks.length - 1 ? TILE_GAP : 0);
@@ -155,6 +154,55 @@ export function layoutGallery(
 
 export function emptySegmentedLayout(): SegmentedLayout {
   return { height: 0, segments: [], usedAspects: [], publishedEnd: 0, layoutKey: "" };
+}
+
+/** Та же геометрия тайлов: можно оставить прежний объект и не перерисовывать сетку. */
+export function sameSegmentedGeometry(left: SegmentedLayout, right: SegmentedLayout): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (left.height !== right.height || left.segments.length !== right.segments.length) {
+    return false;
+  }
+  if ((left.publishedEnd ?? -1) !== (right.publishedEnd ?? -1)) {
+    return false;
+  }
+  for (let segmentIndex = 0; segmentIndex < left.segments.length; segmentIndex += 1) {
+    const before = left.segments[segmentIndex];
+    const after = right.segments[segmentIndex];
+    if (
+      before.start !== after.start ||
+      before.end !== after.end ||
+      before.top !== after.top ||
+      before.height !== after.height ||
+      before.template.length !== after.template.length
+    ) {
+      return false;
+    }
+    for (let rowIndex = 0; rowIndex < before.template.length; rowIndex += 1) {
+      const beforeRow = before.template[rowIndex];
+      const afterRow = after.template[rowIndex];
+      if (
+        beforeRow.top !== afterRow.top ||
+        beforeRow.height !== afterRow.height ||
+        beforeRow.tiles.length !== afterRow.tiles.length
+      ) {
+        return false;
+      }
+      for (let tileIndex = 0; tileIndex < beforeRow.tiles.length; tileIndex += 1) {
+        const beforeTile = beforeRow.tiles[tileIndex];
+        const afterTile = afterRow.tiles[tileIndex];
+        if (
+          beforeTile.index !== afterTile.index ||
+          beforeTile.x !== afterTile.x ||
+          beforeTile.width !== afterTile.width
+        ) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
 }
 
 export type GeometryRange = {
@@ -665,10 +713,15 @@ function rowCost(
   }
   const natural = width / sum;
   const height = chosenHeight(natural, hTarget, viewportHeight, fit);
+  // Последний ряд выше окна нельзя запрещать: иначе 1–3 узких кадра
+  // становятся отдельными рядами высотой в экран и перестают слушаться зума.
+  if (last && natural > viewportHeight) {
+    return 0.25;
+  }
   if (take > 1 && (height > viewportHeight || height < hTarget * 0.5)) {
     return Number.POSITIVE_INFINITY;
   }
-  if (last && (natural > viewportHeight || natural < hTarget * 0.5)) {
+  if (last && natural < hTarget * 0.5) {
     return 0.25;
   }
   const ratio = Math.log(height / hTarget);
@@ -695,51 +748,6 @@ function widthSafe(natural: number, hTarget: number): number {
   return hTarget > 0 ? hTarget : natural;
 }
 
-function placeShortMosaic(
-  aspects: number[],
-  indexOffset: number,
-  width: number,
-  viewportHeight: number,
-): GalleryLayout {
-  const rowHeight = viewportHeight;
-  const rows: GalleryRow[] = [];
-  let top = 0;
-  let start = 0;
-  while (start < aspects.length) {
-    let count = 0;
-    let used = 0;
-    while (start + count < aspects.length) {
-      const tileWidth = rowHeight * aspects[start + count];
-      if (count > 0 && used + tileWidth > width) {
-        break;
-      }
-      used += Math.min(width, tileWidth);
-      count += 1;
-      if (tileWidth >= width) {
-        break;
-      }
-    }
-    const slice = aspects.slice(start, start + count);
-    let height = rowHeight;
-    const rawWidths = slice.map((aspect) => Math.max(1, Math.round(height * aspect)));
-    if (slice.length === 1 && rawWidths[0] > width) {
-      height = Math.min(rowHeight, width / slice[0]);
-      rawWidths[0] = Math.max(1, Math.round(height * slice[0]));
-    }
-    let x = 0;
-    const tiles = rawWidths.map((tileWidth, index) => {
-      const tile = { index: indexOffset + start + index, x, width: Math.min(width, tileWidth) };
-      x += tile.width;
-      return tile;
-    });
-    const roundedHeight = Math.round(height);
-    rows.push({ top, height: roundedHeight, tiles });
-    top += roundedHeight;
-    start += count;
-  }
-  return { height: top, rows };
-}
-
 function placeRow(
   aspects: number[],
   indexOffset: number,
@@ -750,6 +758,7 @@ function placeRow(
   fit: number,
   last: boolean,
   followZoom = false,
+  holdCount = 0,
 ): GalleryRow {
   const sum = aspects.reduce((total, aspect) => total + aspect, 0);
   const gapTotal = TILE_GAP * Math.max(0, aspects.length - 1);
@@ -757,7 +766,18 @@ function placeRow(
   const natural = rowWidth / sum;
   let height = chosenHeight(natural, hTarget, viewportHeight, fit);
   let stretch = true;
-  if (followZoom) {
+  const fourScale = holdCount > 0 ? (natural * holdCount) / 4 : 0;
+  if (
+    holdCount > 0 &&
+    last &&
+    aspects.length === holdCount &&
+    natural > viewportHeight &&
+    fourScale <= viewportHeight
+  ) {
+    // Высота ряда из четырёх кадров с тем же средним соотношением.
+    height = fourScale;
+    stretch = false;
+  } else if (followZoom) {
     height = Math.min(hTarget, viewportHeight, natural);
     stretch = false;
   } else if (last && (natural > viewportHeight || natural < hTarget * 0.5)) {
