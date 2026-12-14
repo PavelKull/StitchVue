@@ -13,8 +13,8 @@ export type GallerySort = {
 };
 
 export const DEFAULT_GALLERY_SORT: GallerySort = {
-  key: "name",
-  direction: "asc",
+  key: "date",
+  direction: "desc",
   grouped: false,
 };
 
